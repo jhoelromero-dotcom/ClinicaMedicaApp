@@ -52,18 +52,18 @@ public class ReportesPanel extends JPanel {
         kpis.add(ClinicUI.kpi("▣", "Citas registradas", ""+datos.registradas(), new Color(232,243,255), ClinicUI.BLUE));
         kpis.add(ClinicUI.kpi("✓", "Confirmadas", ""+datos.confirmadas(), new Color(232,250,241), ClinicUI.GREEN));
         kpis.add(ClinicUI.kpi("S/", "Ingresos cobrados", datos.ingresos().toPlainString(), new Color(232,243,255), ClinicUI.BLUE));
-        kpis.add(ClinicUI.kpi("✕", "Canceladas", ""+datos.canceladas(), new Color(232,250,241), ClinicUI.GREEN));
+        kpis.add(ClinicUI.kpi("✕", "Canceladas", ""+datos.canceladas(), new Color(255,235,238), new Color(190,60,78)));
         charts.removeAll();
         ClinicUI.Card one = ClinicUI.card(); one.setLayout(new BorderLayout(0,8)); one.setBorder(new EmptyBorder(13,13,13,13));
-        one.add(ClinicUI.text("Citas de los últimos 5 meses",16,true,ClinicUI.NAVY),BorderLayout.NORTH);
+        one.add(ClinicUI.iconTitle("Citas de los últimos 5 meses","calendar",16,ClinicUI.NAVY),BorderLayout.NORTH);
         one.add(new BarChart(datos.citasMes(), datos.meses()),BorderLayout.CENTER);
         ClinicUI.Card two = ClinicUI.card(); two.setLayout(new BorderLayout(0,8)); two.setBorder(new EmptyBorder(13,13,13,13));
-        two.add(ClinicUI.text("Ingresos cobrados por mes (S/)",16,true,ClinicUI.NAVY),BorderLayout.NORTH);
+        two.add(ClinicUI.iconTitle("Ingresos cobrados por mes (S/)","money",16,ClinicUI.NAVY),BorderLayout.NORTH);
         two.add(new BarChart(datos.ingresosMes(), datos.meses()),BorderLayout.CENTER);
         charts.add(one); charts.add(two);
         aside.removeAll(); aside.setBorder(new EmptyBorder(13,13,13,13));
         GridBagConstraints g = new GridBagConstraints(); g.gridx=0; g.weightx=1; g.fill=GridBagConstraints.BOTH;
-        g.gridy=0; g.weighty=0; g.insets=new Insets(0,0,8,0); aside.add(ClinicUI.text("Resumen ejecutivo",16,true,ClinicUI.NAVY),g);
+        g.gridy=0; g.weighty=0; g.insets=new Insets(0,0,8,0); aside.add(ClinicUI.iconTitle("Resumen ejecutivo","chart",16,ClinicUI.NAVY),g);
         g.gridy=1; g.weighty=.40; aside.add(topDoctors(datos),g);
         g.gridy=2; g.weighty=.34; g.insets=new Insets(9,0,9,0); aside.add(topServices(datos),g);
         g.gridy=3; g.weighty=.26; g.insets=new Insets(0,0,0,0); aside.add(findings(datos),g);
@@ -72,7 +72,7 @@ public class ReportesPanel extends JPanel {
     private ClinicUI.Card panel(String title){
         ClinicUI.Card p=new ClinicUI.Card(new Color(247,250,254),null,13);
         p.setLayout(new BorderLayout(0,9));p.setBorder(new EmptyBorder(12,11,12,11));
-        p.add(ClinicUI.text(title,13,true,ClinicUI.NAVY),BorderLayout.NORTH);return p;
+        p.add(ClinicUI.iconTitle(title,title.contains("Médicos")?"doctor":"activity",13,ClinicUI.NAVY),BorderLayout.NORTH);return p;
     }
     private JPanel topDoctors(ReporteResumen datos) {
         ClinicUI.Card p = panel("Médicos con más citas");
@@ -92,7 +92,7 @@ public class ReportesPanel extends JPanel {
     }
     private JPanel findings(ReporteResumen datos) {
         ClinicUI.Card p=new ClinicUI.Card(new Color(232,250,241),null,13);p.setBorder(new EmptyBorder(12,11,12,11));p.setLayout(new BorderLayout(0,8));
-        p.add(ClinicUI.text("Hallazgos del período",13,true,ClinicUI.NAVY),BorderLayout.NORTH);
+        p.add(ClinicUI.iconTitle("Hallazgos del período","check",13,ClinicUI.NAVY),BorderLayout.NORTH);
         p.add(ClinicUI.text("<html>• "+datos.registradas()+" citas registradas.<br>• "+datos.canceladas()+" citas canceladas.<br>• "+datos.pagosCobrados()+" pagos cobrados.</html>",12,false,ClinicUI.NAVY),BorderLayout.CENTER);
         return p;
     }

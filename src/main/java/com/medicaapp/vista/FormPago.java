@@ -1,6 +1,6 @@
 package com.medicaapp.vista;
 
-import com.medicaapp.controlador.DatosFormularios.DatosPago;
+import com.medicaapp.dto.DatosFormularios.DatosPago;
 import com.medicaapp.modelo.*;
 import com.medicaapp.vista.componentes.ClinicUI;
 import javax.swing.*;

@@ -1,7 +1,10 @@
 package com.medicaapp.vista;
 
-import com.medicaapp.controlador.DatosFormularios.DatosMedico;
+import com.medicaapp.dto.DatosFormularios.DatosMedico;
 import com.medicaapp.modelo.Medico;
+import com.medicaapp.dao.EspecialidadDAO;
+import com.medicaapp.modelo.Especialidad;
+import java.util.LinkedHashSet;
 import com.medicaapp.vista.componentes.ClinicUI;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -15,7 +18,10 @@ public final class FormMedico extends JPanel {
     public FormMedico(Medico original) {
         cmp = ClinicUI.input(original == null ? "" : original.getCmp());
         nombre = ClinicUI.input(original == null ? "" : original.getNombre());
-        especialidad = new JComboBox<>(new String[]{"Medicina general", "Cardiología", "Pediatría", "Dermatología", "Ginecología", "Traumatología", "Ortopedia", "Medicina interna", "Neurología", "Otra"});
+        LinkedHashSet<String> nombres=new LinkedHashSet<>();
+        for(Especialidad e:new EspecialidadDAO().listar()) if(e.activa()) nombres.add(e.nombre());
+        if(original!=null) nombres.add(original.getEspecialidad());
+        especialidad = new JComboBox<>(nombres.toArray(String[]::new));
         turno = new JComboBox<>(new String[]{"Mañana", "Tarde", "Completo"});
         estado = new JComboBox<>(new String[]{"Activo", "En descanso", "Inactivo"});
         if (original != null) {

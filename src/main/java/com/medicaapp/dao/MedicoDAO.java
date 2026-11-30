@@ -1,9 +1,10 @@
 package com.medicaapp.dao;
 
-import com.medicaapp.controlador.DatosFormularios.DatosMedico;
+import com.medicaapp.dto.DatosFormularios.DatosMedico;
 import com.medicaapp.modelo.Cita;
 import com.medicaapp.modelo.Medico;
 import com.medicaapp.persistencia.ClinicStore;
+import com.medicaapp.servicio.HistorialActividad;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -29,7 +30,7 @@ public final class MedicoDAO {
     public Medico insertar(DatosMedico d) {
         Medico m = new Medico(d.cmp(), d.nombre(), d.especialidad(), d.turno(), d.estado());
         listar().add(m);
-        try { store.save(); return m; }
+        try { store.save(); HistorialActividad.registrar("Médicos","Crear",m.getCmp()); return m; }
         catch (RuntimeException ex) { listar().remove(m); throw ex; }
     }
     public Medico actualizar(Medico m, DatosMedico d) {
@@ -42,7 +43,7 @@ public final class MedicoDAO {
         m.actualizar(d.cmp(), d.nombre(), d.especialidad(), d.turno(), d.estado());
         for (Cita c : vinculadas)
             c.actualizar(c.getPaciente(), d.nombre(), c.getEspecialidad(), c.getFecha(), c.getHora(), c.getEstado());
-        try { store.save(); return m; }
+        try { store.save(); HistorialActividad.registrar("Médicos","Actualizar",m.getCmp()); return m; }
         catch (RuntimeException ex) {
             m.actualizar(cmp, nombre, especialidad, turno, estado);
             for (Cita c : vinculadas)
@@ -59,7 +60,7 @@ public final class MedicoDAO {
         int index = listar().indexOf(m);
         if (index < 0) return;
         listar().remove(index);
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Médicos","Eliminar",m.getCmp()); }
         catch (RuntimeException ex) { listar().add(index, m); throw ex; }
     }
 }

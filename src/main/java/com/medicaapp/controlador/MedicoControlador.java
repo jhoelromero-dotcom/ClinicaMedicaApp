@@ -1,6 +1,6 @@
 package com.medicaapp.controlador;
 
-import com.medicaapp.controlador.DatosFormularios.DatosMedico;
+import com.medicaapp.dto.DatosFormularios.DatosMedico;
 
 import com.medicaapp.dao.MedicoDAO;
 import com.medicaapp.modelo.Medico;

@@ -1,8 +1,9 @@
 package com.medicaapp.vista;
 
-import com.medicaapp.controlador.DatosFormularios.DatosPaciente;
+import com.medicaapp.dto.DatosFormularios.DatosPaciente;
 import com.medicaapp.modelo.Paciente;
 import javax.swing.*;
+import com.medicaapp.vista.componentes.RoundedTextField;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
@@ -50,10 +51,9 @@ public class FormPaciente extends JPanel {
     }
 
     private static JTextField caja(String text) {
-        JTextField t = new JTextField(text);
+        JTextField t = new RoundedTextField(text);
         t.setFont(new Font("Segoe UI",Font.PLAIN,12));
-        t.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(BORDER),new EmptyBorder(4,8,4,8)));
+        t.setBorder(new EmptyBorder(4,8,4,8));
         return t;
     }
     private static JComboBox<String> combo(String[] items,String selected) {

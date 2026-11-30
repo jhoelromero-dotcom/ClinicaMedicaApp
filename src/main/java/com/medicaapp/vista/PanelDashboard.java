@@ -4,7 +4,10 @@ import com.medicaapp.controlador.DashboardControlador;
 import com.medicaapp.modelo.DashboardResumen;
 import com.medicaapp.modelo.Cita;
 import com.medicaapp.vista.componentes.RoundPanel;
+import com.medicaapp.vista.componentes.CalendarioMensualPanel;
+import com.medicaapp.vista.componentes.GraficoActividadPanel;
 import com.medicaapp.vista.componentes.MedicalIcon;
+import com.medicaapp.vista.componentes.IconoSexoPaciente;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -23,14 +26,14 @@ public class PanelDashboard extends JPanel {
     private static final Color BLUE = new Color(31,111,218);
     private static final Color GREEN = new Color(11,166,104);
     private final DashboardControlador controlador;
-    private final Runnable abrirCitas;
+    private final java.util.function.Consumer<LocalDate> abrirCitas;
     private DashboardResumen snapshot;
 
-    public PanelDashboard(Runnable abrirCitas) {
+    public PanelDashboard(java.util.function.Consumer<LocalDate> abrirCitas) {
         this(new DashboardControlador(), abrirCitas);
     }
 
-    public PanelDashboard(DashboardControlador controlador, Runnable abrirCitas) {
+    public PanelDashboard(DashboardControlador controlador, java.util.function.Consumer<LocalDate> abrirCitas) {
         this.controlador = java.util.Objects.requireNonNull(controlador);
         this.abrirCitas = java.util.Objects.requireNonNull(abrirCitas);
         setOpaque(false);
@@ -68,7 +71,9 @@ private JPanel createContent() {
         texts.add(label("Resumen general de la clínica y actividad del día.", 12, Font.PLAIN, MUTED));
         intro.add(texts, BorderLayout.WEST);
         String fechaHoy = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", new Locale("es", "PE")));
-        JLabel date = label("▣  " + Character.toUpperCase(fechaHoy.charAt(0)) + fechaHoy.substring(1), 12, Font.PLAIN, NAVY);
+        JLabel date = label(Character.toUpperCase(fechaHoy.charAt(0)) + fechaHoy.substring(1), 12, Font.PLAIN, NAVY);
+        date.setIcon(new MedicalIcon("calendar", BLUE, 20));
+        date.setIconTextGap(7);
         date.setBorder(BorderFactory.createCompoundBorder(
             BorderFactory.createLineBorder(new Color(218, 225, 234)), new EmptyBorder(10, 13, 10, 13)));
         JPanel datePlace = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 9));
@@ -123,7 +128,7 @@ private JPanel createAppointments() {
         header.setOpaque(false);
         header.add(titleWithIcon("calendar", "Próximas citas", BLUE), BorderLayout.WEST);
         JButton all = textButton("Ver todas las citas   →", BLUE);
-        all.addActionListener(e -> abrirCitas.run());
+        all.addActionListener(e -> abrirCitas.accept(LocalDate.now()));
         header.add(all, BorderLayout.EAST);
         card.add(header, BorderLayout.NORTH);
 
@@ -173,6 +178,25 @@ private JPanel createAppointments() {
                 }
             });
         }
+        // Icono del sexo registrado en la columna Paciente de Próximas citas.
+        table.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable t, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                JLabel l=(JLabel) super.getTableCellRendererComponent(t,value,selected,focused,row,column);
+                l.setBorder(new EmptyBorder(0,6,0,0));
+                l.setFont(new Font("Segoe UI",Font.PLAIN,11));
+                l.setForeground(NAVY);
+                String paciente = String.valueOf(value);
+                if (paciente.equals("—")) { l.setIcon(null); l.setToolTipText(null); }
+                else {
+                    String sexo = snapshot.sexosPacientes().getOrDefault(paciente,"?");
+                    l.setIcon(new MedicalIcon(IconoSexoPaciente.icono(sexo), IconoSexoPaciente.color(sexo), 20));
+                    l.setIconTextGap(6);
+                    l.setToolTipText(paciente+" · Sexo registrado: "+IconoSexoPaciente.texto(sexo));
+                }
+                return l;
+            }
+        });
         table.getColumnModel().getColumn(0).setPreferredWidth(115);
         table.getColumnModel().getColumn(1).setPreferredWidth(190);
         table.getColumnModel().getColumn(2).setPreferredWidth(178);
@@ -191,7 +215,7 @@ private JPanel createCalendar() {
         card.setLayout(new BorderLayout(0, 12));
         card.setBorder(new EmptyBorder(17, 16, 13, 16));
         card.add(titleWithIcon("calendar", "Calendario", BLUE), BorderLayout.NORTH);
-        card.add(new MonthCalendar(), BorderLayout.CENTER);
+        card.add(new CalendarioMensualPanel(controlador.citasPorDia(), abrirCitas), BorderLayout.CENTER);
         return card;
     }
 
@@ -216,7 +240,7 @@ private JPanel createActivity() {
         metrics.add(metric("people", "Nuevos pacientes", "" + snapshot.pacientesNuevos()));
         metrics.add(metric("clipboard", "Historias guardadas", "" + snapshot.historiasGuardadas()));
         body.add(metrics, BorderLayout.WEST);
-        body.add(new ActivityChart(snapshot.actividad(), snapshot.dias()), BorderLayout.CENTER);
+        body.add(new GraficoActividadPanel(snapshot.actividad(), snapshot.dias()), BorderLayout.CENTER);
         card.add(body, BorderLayout.CENTER);
         return card;
     }
@@ -295,11 +319,13 @@ private static class StatCard extends RoundPanel {
             add(val, BorderLayout.CENTER);
             JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
             footer.setOpaque(false);
-            JLabel pct = label(growth.isEmpty()?"●":("↑ "+growth), 12, Font.BOLD, new Color(5, 112, 48));
-            pct.setOpaque(true);
-            pct.setBackground(new Color(192, 246, 210));
-            pct.setBorder(new EmptyBorder(3, 8, 3, 8));
-            footer.add(pct);
+            if (!growth.isEmpty()) {
+                JLabel pct = label("↑ "+growth, 12, Font.BOLD, new Color(5, 112, 48));
+                pct.setOpaque(true);
+                pct.setBackground(new Color(192, 246, 210));
+                pct.setBorder(new EmptyBorder(3, 8, 3, 8));
+                footer.add(pct);
+            }
             footer.add(label(compare, 10, Font.PLAIN, NAVY));
             add(footer, BorderLayout.SOUTH);
         }
@@ -319,127 +345,33 @@ private static class StatusRenderer extends JPanel implements TableCellRenderer 
             String value = String.valueOf(v);
             setBackground(selected ? t.getSelectionBackground() : Color.WHITE);
             if (value.equals("Confirmada")) {
-                status.setText("✓  Confirmada");
+                status.setText("Confirmada");
+                status.setIcon(new MedicalIcon("check",new Color(13,116,56),16));
                 status.setBackground(new Color(213, 249, 224));
                 status.setForeground(new Color(13, 116, 56));
             } else if (value.equals("En espera")) {
-                status.setText("◷  En espera");
+                status.setText("En espera");
+                status.setIcon(new MedicalIcon("clock",new Color(147,91,9),16));
                 status.setBackground(new Color(255, 237, 196));
                 status.setForeground(new Color(147, 91, 9));
             } else if(value.equals("Pendiente")){
-                status.setText("▣  Pendiente");
+                status.setText("Pendiente");
+                status.setIcon(new MedicalIcon("calendar",new Color(36,99,187),16));
                 status.setBackground(new Color(217, 235, 255));
                 status.setForeground(new Color(36, 99, 187));
             } else if(value.equals("Cancelada")){
-                status.setText("✕  Cancelada");
+                status.setText("Cancelada");
+                status.setIcon(new MedicalIcon("cross",new Color(179,55,75),16));
                 status.setBackground(new Color(255,228,231));
                 status.setForeground(new Color(179,55,75));
             } else {
-                status.setText("—");status.setBackground(Color.WHITE);status.setForeground(MUTED);
+                status.setText(value);status.setIcon("Atendida".equals(value)
+                        ? new MedicalIcon("doctor", GREEN, 16) : null);
+                status.setBackground("Atendida".equals(value) ? new Color(227,242,250) : Color.WHITE);
+                status.setForeground("Atendida".equals(value) ? new Color(43,97,158) : MUTED);
             }
             return this;
         }
     }
 
-private static class MonthCalendar extends JPanel {
-        private YearMonth month = YearMonth.now();
-        private LocalDate selected = LocalDate.now();
-        private final JLabel heading = label("", 14, Font.BOLD, NAVY);
-        private final JPanel days = new JPanel(new GridLayout(0, 7, 3, 4));
-        private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMMM yyyy", new Locale("es", "ES"));
-        MonthCalendar() {
-            setOpaque(false);
-            setLayout(new BorderLayout(0, 9));
-            RoundPanel bar = new RoundPanel(new Color(248, 250, 253), new Color(228, 235, 242), 12);
-            bar.setLayout(new BorderLayout());
-            JButton prev = textButton("‹", NAVY);
-            JButton next = textButton("›", NAVY);
-            prev.setFont(new Font("Segoe UI", Font.BOLD, 24));
-            next.setFont(new Font("Segoe UI", Font.BOLD, 24));
-            prev.addActionListener(e -> { month = month.minusMonths(1); renderMonth(); });
-            next.addActionListener(e -> { month = month.plusMonths(1); renderMonth(); });
-            bar.add(prev, BorderLayout.WEST);
-            heading.setHorizontalAlignment(SwingConstants.CENTER);
-            bar.add(heading, BorderLayout.CENTER);
-            bar.add(next, BorderLayout.EAST);
-            bar.setPreferredSize(new Dimension(200, 42));
-            add(bar, BorderLayout.NORTH);
-            days.setOpaque(false);
-            add(days, BorderLayout.CENTER);
-            renderMonth();
-        }
-        private void renderMonth() {
-            String formatted = month.format(fmt);
-            heading.setText(Character.toUpperCase(formatted.charAt(0)) + formatted.substring(1));
-            days.removeAll();
-            String[] week = {"Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"};
-            for (String name : week) {
-                JLabel l = label(name, 11, Font.BOLD, NAVY);
-                l.setHorizontalAlignment(SwingConstants.CENTER);
-                days.add(l);
-            }
-            int shift = month.atDay(1).getDayOfWeek().getValue() - 1;
-            int total = ((shift + month.lengthOfMonth() + 6) / 7) * 7;
-            for (int i = 0; i < total; i++) {
-                LocalDate d = month.atDay(1).plusDays(i - shift);
-                boolean current = d.getMonthValue() == month.getMonthValue();
-                JButton day = textButton(String.valueOf(d.getDayOfMonth()), current ? NAVY : new Color(185, 195, 207));
-                day.setFont(new Font("Segoe UI", d.equals(selected) ? Font.BOLD : Font.PLAIN, 11));
-                day.setOpaque(d.equals(selected));
-                day.setBackground(d.equals(selected) ? GREEN : Color.WHITE);
-                if (d.equals(selected)) day.setForeground(Color.WHITE);
-                day.setMargin(new Insets(0, 0, 0, 0));
-                day.addActionListener(e -> { selected = d; month = YearMonth.from(d); renderMonth(); });
-                days.add(day);
-            }
-            days.revalidate(); days.repaint();
-        }
-    }
-
-private static class ActivityChart extends JPanel {
-        private final int[] values;
-        private final String[] days;
-        ActivityChart(int[] values, String[] days) {
-            this.values = values.clone();
-            this.days = days.clone();
-            setOpaque(false);
-        }
-        protected void paintComponent(Graphics gg) {
-            super.paintComponent(gg);
-            Graphics2D g = (Graphics2D) gg.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            int left = 36, right = getWidth() - 8, top = 9, bottom = getHeight() - 25;
-            if (right - left < 20 || bottom - top < 30) { g.dispose(); return; }
-            g.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-            int max=5;for(int v:values)max=Math.max(max,v);
-            max=((max+4)/5)*5;
-            for (int value = 0; value <= max; value += Math.max(1,max/5)) {
-                int y = bottom - (int) ((bottom - top) * value / (double)max);
-                g.setColor(new Color(221, 228, 235)); g.drawLine(left, y, right, y);
-                g.setColor(MUTED); g.drawString(String.valueOf(value), 7, y + 4);
-            }
-            double dx = (right - left - 9.0) / 6;
-            Path2D outline = new Path2D.Double();
-            Path2D area = new Path2D.Double();
-            for (int i = 0; i < values.length; i++) {
-                double x = left + i * dx;
-                double y = bottom - (bottom - top) * values[i] / (double)max;
-                if (i == 0) { outline.moveTo(x, y); area.moveTo(x, bottom); area.lineTo(x, y); }
-                else { outline.lineTo(x, y); area.lineTo(x, y); }
-            }
-            area.lineTo(left + 6 * dx, bottom); area.closePath();
-            g.setColor(new Color(52, 201, 135, 38)); g.fill(area);
-            g.setColor(new Color(12, 184, 113));
-            g.setStroke(new BasicStroke(2.6f)); g.draw(outline);
-            for (int i = 0; i < values.length; i++) {
-                int x = (int) (left + i * dx), y = (int) (bottom - (bottom - top) * values[i] / (double)max);
-                g.setColor(Color.WHITE); g.fillOval(x - 4, y - 4, 8, 8);
-                g.setColor(new Color(12, 184, 113)); g.setStroke(new BasicStroke(2)); g.drawOval(x - 4, y - 4, 8, 8);
-                g.setColor(MUTED);
-                FontMetrics fm = g.getFontMetrics();
-                g.drawString(days[i], x - fm.stringWidth(days[i]) / 2, bottom + 18);
-            }
-            g.dispose();
-        }
-    }
 }

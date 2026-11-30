@@ -1,0 +1,7 @@
+/target/
+/.idea/*
+!/.idea/misc.xml
+!/.idea/encodings.xml
+*.iml
+*.class
+*.log

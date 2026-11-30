@@ -2,6 +2,7 @@ package com.medicaapp.dao;
 
 import com.medicaapp.modelo.RegistroClinico;
 import com.medicaapp.persistencia.ClinicStore;
+import com.medicaapp.servicio.HistorialActividad;
 import java.util.Map;
 import java.util.Objects;
 
@@ -19,7 +20,7 @@ public final class HistoriaClinicaDAO {
         Map<String,String[]> map = store.historias();
         String[] anterior = map.get(pacienteId);
         map.put(pacienteId, registro.arreglo());
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Historia clínica",anterior==null?"Crear":"Actualizar",pacienteId); }
         catch (RuntimeException ex) {
             if(anterior == null) map.remove(pacienteId);
             else map.put(pacienteId, anterior);
@@ -30,7 +31,7 @@ public final class HistoriaClinicaDAO {
         Map<String,String[]> map = store.historias();
         String[] anterior = map.remove(pacienteId);
         if (anterior == null) return;
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Historia clínica","Eliminar",pacienteId); }
         catch(RuntimeException ex) { map.put(pacienteId, anterior); throw ex; }
     }
 }
