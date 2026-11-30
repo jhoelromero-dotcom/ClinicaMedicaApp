@@ -2,6 +2,7 @@ package com.medicaapp.dao;
 
 import com.medicaapp.modelo.Cita;
 import com.medicaapp.persistencia.ClinicStore;
+import com.medicaapp.servicio.HistorialActividad;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -19,7 +20,7 @@ public final class CitaDAO {
                          LocalDate fecha, LocalTime hora, String estado) {
         Cita nueva = new Cita(store.nextCitaId(), paciente, medico, especialidad, fecha, hora, estado);
         listar().add(nueva);
-        try { store.save(); return nueva; }
+        try { store.save(); HistorialActividad.registrar("Citas","Crear", "Cita #"+nueva.getId()); return nueva; }
         catch (RuntimeException ex) { listar().remove(nueva); throw ex; }
     }
     public Cita actualizar(Cita c, String paciente, String medico, String especialidad,
@@ -27,7 +28,7 @@ public final class CitaDAO {
         String op = c.getPaciente(), om = c.getMedico(), oe = c.getEspecialidad(), os = c.getEstado();
         LocalDate od = c.getFecha(); LocalTime oh = c.getHora();
         c.actualizar(paciente, medico, especialidad, fecha, hora, estado);
-        try { store.save(); return c; }
+        try { store.save(); HistorialActividad.registrar("Citas", "Actualizar", "Cita #"+c.getId()+" · "+estado); return c; }
         catch (RuntimeException ex) { c.actualizar(op, om, oe, od, oh, os); throw ex; }
     }
     public void cambiarEstado(Cita c, String estado) {
@@ -39,7 +40,7 @@ public final class CitaDAO {
         int pos = listar().indexOf(c);
         if (pos < 0) return;
         listar().remove(pos);
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Citas","Eliminar", "Cita #"+c.getId()); }
         catch (RuntimeException ex) { listar().add(pos, c); throw ex; }
     }
 }

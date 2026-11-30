@@ -1,6 +1,6 @@
 package com.medicaapp.vista;
 
-import com.medicaapp.controlador.DatosFormularios.DatosPaciente;
+import com.medicaapp.dto.DatosFormularios.DatosPaciente;
 
 import com.medicaapp.modelo.*;
 import com.medicaapp.persistencia.ClinicStore;
@@ -8,6 +8,12 @@ import com.medicaapp.controlador.*;
 import com.medicaapp.dao.PacienteDAO;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
+import com.medicaapp.vista.componentes.RoundedToggleButton;
+import com.medicaapp.vista.componentes.RoundedButton;
+import com.medicaapp.vista.componentes.MedicalIcon;
+import com.medicaapp.vista.componentes.AvisoVisual;
+import com.medicaapp.vista.componentes.DonaPacientesPanel;
+import com.medicaapp.vista.componentes.EstadoPacienteRenderer;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -43,7 +49,7 @@ public class PanelPacientes extends JPanel {
     private final ButtonGroup filtros = new ButtonGroup();
     private String filtroEstado = "Todos";
     private JLabel filasLabel, totalLabel, nuevosLabel, pendientesLabel;
-    private DonaPacientes dona;
+    private DonaPacientesPanel dona;
     private final CardLayout sideLayout = new CardLayout();
     private JPanel sideContainer;
     private JPanel sideDynamic;
@@ -84,7 +90,7 @@ public class PanelPacientes extends JPanel {
         text.setOpaque(false);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
         text.add(etiqueta("Gestión de pacientes", 12, Font.PLAIN, MUTED));
-        text.add(etiqueta("Pacientes", 28, Font.BOLD, NAVY));
+        text.add(ClinicUI.iconTitle("Pacientes","people",26,NAVY));
         text.add(etiqueta("Administración y seguimiento de pacientes registrados", 12, Font.PLAIN, MUTED));
         header.add(text, BorderLayout.WEST);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 13));
@@ -102,15 +108,16 @@ public class PanelPacientes extends JPanel {
         JPanel filters = new JPanel(new BorderLayout(0, 8));
         filters.setOpaque(false);
         filters.setPreferredSize(new Dimension(1000, 79));
-        Tarjeta search = new Tarjeta(Color.WHITE, BORDER, 13);
+        ClinicUI.Card search = new ClinicUI.Card(Color.WHITE, BORDER, 20);
         search.setLayout(new BorderLayout(9, 0));
         search.setBorder(new EmptyBorder(3, 15, 3, 14));
         search.setPreferredSize(new Dimension(700, 37));
-        JLabel lupa = etiqueta("⌕", 27, Font.PLAIN, MUTED);
+        JLabel lupa = new JLabel(new MedicalIcon("search", GREEN, 25));
         search.add(lupa, BorderLayout.WEST);
         buscador = new JTextField();
         buscador.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         buscador.setBorder(null);
+        buscador.setOpaque(false); // No tapa las esquinas del contenedor redondeado
         buscador.setToolTipText("Buscar por nombre, ID, DNI o teléfono");
         search.add(buscador, BorderLayout.CENTER);
         JLabel hint = etiqueta("Buscar por nombre, ID, DNI o teléfono", 11, Font.PLAIN, MUTED);
@@ -125,12 +132,12 @@ public class PanelPacientes extends JPanel {
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         chips.setOpaque(false);
         for (String option : new String[]{"Todos", "Activos", "Nuevos", "Con seguro"}) {
-            JToggleButton chip = new JToggleButton(option);
+            JToggleButton chip = new RoundedToggleButton(option);
             chip.setFont(new Font("Segoe UI", Font.BOLD, 12));
             chip.setFocusPainted(false);
             chip.setBorder(new EmptyBorder(7, 17, 7, 17));
             chip.setContentAreaFilled(false);
-            chip.setOpaque(true);
+            chip.setOpaque(false);
             chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             chip.addActionListener(e -> {
                 filtroEstado = option;
@@ -140,7 +147,7 @@ public class PanelPacientes extends JPanel {
                 }
                 aplicarFiltros();
             });
-            chip.setBackground(option.equals("Todos") ? new Color(218, 250, 234) : Color.WHITE);
+
             chip.setForeground(option.equals("Todos") ? new Color(0, 111, 61) : NAVY);
             if (option.equals("Todos")) chip.setSelected(true);
             filtros.add(chip);
@@ -172,11 +179,11 @@ public class PanelPacientes extends JPanel {
     }
 
     private JPanel listaPacientes() {
-        Tarjeta card = new Tarjeta(Color.WHITE, BORDER, 17);
+        ClinicUI.Card card = new ClinicUI.Card(Color.WHITE, BORDER, 17);
         card.setLayout(new BorderLayout(0, 10));
         card.setBorder(new EmptyBorder(15, 13, 13, 13));
         JPanel head = new JPanel(new BorderLayout()); head.setOpaque(false);
-        head.add(etiqueta("♧  Lista de pacientes", 17, Font.BOLD, NAVY), BorderLayout.WEST);
+        head.add(ClinicUI.iconTitle("Lista de pacientes","people",17,NAVY), BorderLayout.WEST);
         filasLabel = etiqueta("", 11, Font.PLAIN, MUTED);
         head.add(filasLabel, BorderLayout.EAST);
         card.add(head, BorderLayout.NORTH);
@@ -186,7 +193,7 @@ public class PanelPacientes extends JPanel {
         card.add(listScroll, BorderLayout.CENTER);
         JPanel foot = new JPanel(new BorderLayout(8, 0));
         foot.setOpaque(false);
-        foot.setPreferredSize(new Dimension(600, 34));
+        foot.setPreferredSize(new Dimension(600, 40));
         foot.add(etiqueta("Selecciona un paciente para consultar o modificar sus datos", 11, Font.PLAIN, MUTED), BorderLayout.WEST);
         JPanel tools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0)); tools.setOpaque(false);
         JButton view = miniBoton("Ver"); view.addActionListener(e -> verSeleccionado());
@@ -199,13 +206,13 @@ public class PanelPacientes extends JPanel {
     }
 
     private JPanel resumenPacientes() {
-        Tarjeta panel = new Tarjeta(Color.WHITE, BORDER, 17);
+        ClinicUI.Card panel = new ClinicUI.Card(Color.WHITE, BORDER, 17);
         panel.setLayout(new GridBagLayout());
         panel.setBorder(new EmptyBorder(15, 13, 14, 13));
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0; g.weightx = 1; g.fill = GridBagConstraints.BOTH;
         g.gridy = 0; g.weighty = 0; g.insets = new Insets(0, 0, 10, 0);
-        panel.add(etiqueta("♧  Resumen de pacientes", 16, Font.BOLD, NAVY), g);
+        panel.add(ClinicUI.iconTitle("Resumen de pacientes","people",16,NAVY), g);
         totalLabel = etiqueta("0", 24, Font.BOLD, NAVY);
         nuevosLabel = etiqueta("0", 24, Font.BOLD, NAVY);
         pendientesLabel = etiqueta("0", 24, Font.BOLD, NAVY);
@@ -216,16 +223,16 @@ public class PanelPacientes extends JPanel {
         g.gridy = 3; g.weighty = .17;
         panel.add(kpi("▣", "Con citas pendientes", pendientesLabel, new Color(231, 243, 255)), g);
         g.gridy = 4; g.weighty = .49; g.insets = new Insets(6, 0, 0, 0);
-        dona = new DonaPacientes();
+        dona = new DonaPacientesPanel(() -> pacientes);
         panel.add(dona, g);
         return panel;
     }
 
     private JPanel kpi(String icon, String title, JLabel number, Color bg) {
-        Tarjeta tile = new Tarjeta(bg, null, 14);
+        ClinicUI.Card tile = new ClinicUI.Card(bg, null, 14);
         tile.setLayout(new BorderLayout(8, 0));
         tile.setBorder(new EmptyBorder(9, 13, 9, 10));
-        JLabel sign = etiqueta(icon, 25, Font.BOLD, GREEN);
+        JLabel sign = new JLabel(new MedicalIcon(icon.equals("▣") ? "calendar" : "people",GREEN,27));
         tile.add(sign, BorderLayout.WEST);
         JPanel text = new JPanel(); text.setOpaque(false);
         text.setLayout(new BoxLayout(text, BoxLayout.Y_AXIS));
@@ -249,12 +256,12 @@ public class PanelPacientes extends JPanel {
     }
 
     private void showViewPanel(Paciente p) {
-        Tarjeta panel = new Tarjeta(Color.WHITE, BORDER, 17);
+        ClinicUI.Card panel = new ClinicUI.Card(Color.WHITE, BORDER, 17);
         panel.setLayout(new BorderLayout(0, 10));
         panel.setBorder(new EmptyBorder(14, 13, 13, 13));
 
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
-        top.add(etiqueta("♧  Ficha del paciente", 16, Font.BOLD, NAVY), BorderLayout.WEST);
+        top.add(ClinicUI.iconTitle("Ficha del paciente", "people", 16, NAVY), BorderLayout.WEST);
         JButton close = iconBoton("Volver al resumen");
         close.addActionListener(e -> showSummaryPanel());
         top.add(close, BorderLayout.EAST);
@@ -265,7 +272,7 @@ public class PanelPacientes extends JPanel {
         GridBagConstraints g = new GridBagConstraints();
         g.gridx = 0; g.weightx = 1; g.fill = GridBagConstraints.HORIZONTAL; g.insets = new Insets(0, 0, 8, 0);
 
-        Tarjeta head = new Tarjeta(new Color(247, 250, 254), null, 14);
+        ClinicUI.Card head = new ClinicUI.Card(new Color(247, 250, 254), null, 14);
         head.setLayout(new BorderLayout(0, 6));
         head.setBorder(new EmptyBorder(12, 12, 12, 12));
         head.add(etiqueta(p.getNombre(), 17, Font.BOLD, NAVY), BorderLayout.NORTH);
@@ -280,7 +287,7 @@ public class PanelPacientes extends JPanel {
         g.gridy = 5; content.add(infoLine("Seguro", p.getSeguro()), g);
         g.gridy = 6; content.add(infoLine("Última visita", p.getUltimaVisita()), g);
 
-        Tarjeta help = new Tarjeta(new Color(232, 250, 241), null, 12);
+        ClinicUI.Card help = new ClinicUI.Card(new Color(232, 250, 241), null, 12);
         help.setLayout(new BorderLayout());
         help.setBorder(new EmptyBorder(10, 11, 10, 11));
         help.add(etiqueta("<html><div style='width:225px'>Consulta los datos y edita sin salir de esta pantalla.</div></html>", 11, Font.PLAIN, new Color(21, 85, 53)), BorderLayout.CENTER);
@@ -304,7 +311,7 @@ public class PanelPacientes extends JPanel {
     }
 
     private JPanel infoLine(String label, String value) {
-        Tarjeta line = new Tarjeta(new Color(249, 251, 254), null, 12);
+        ClinicUI.Card line = new ClinicUI.Card(new Color(249, 251, 254), null, 12);
         line.setLayout(new BorderLayout(8, 0));
         line.setBorder(new EmptyBorder(9, 10, 9, 10));
         line.add(etiqueta(label, 11, Font.BOLD, NAVY), BorderLayout.WEST);
@@ -332,12 +339,12 @@ public class PanelPacientes extends JPanel {
         boolean editar = original != null;
         FormPaciente f = new FormPaciente(original);
 
-        Tarjeta panel = new Tarjeta(Color.WHITE, BORDER, 17);
+        ClinicUI.Card panel = new ClinicUI.Card(Color.WHITE, BORDER, 17);
         panel.setLayout(new BorderLayout(0, 12));
         panel.setBorder(new EmptyBorder(14, 13, 13, 13));
 
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
-        top.add(etiqueta(editar ? "♧  Editar paciente" : "♧  Nuevo paciente", 16, Font.BOLD, NAVY), BorderLayout.WEST);
+        top.add(ClinicUI.iconTitle(editar ? "Editar paciente" : "Nuevo paciente", "people", 16, NAVY), BorderLayout.WEST);
         JButton back = iconBoton("Cancelar"); back.addActionListener(e -> {
             if (editar) showViewPanel(original); else showSummaryPanel();
         });
@@ -368,8 +375,7 @@ public class PanelPacientes extends JPanel {
                 cargarTabla(); actualizarIndicadores();
                 seleccionarPorId(guardado.getId());
                 showViewPanel(guardado);
-                JOptionPane.showMessageDialog(this, editar ? "Paciente actualizado correctamente." : "Paciente registrado correctamente.",
-                        "Clínica MedicaApp", JOptionPane.INFORMATION_MESSAGE);
+                AvisoVisual.exito(this, editar ? "Paciente actualizado correctamente" : "Paciente registrado correctamente");
             } catch (RuntimeException ex) {
                 error.setText("<html>" + ex.getMessage() + "</html>");
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "No se guardaron los datos", JOptionPane.ERROR_MESSAGE);
@@ -417,7 +423,7 @@ public class PanelPacientes extends JPanel {
         int[] weights = {72, 157, 44, 36, 104, 88, 68, 77, 62};
         for (int c = 0; c < weights.length; c++) {
             tabla.getColumnModel().getColumn(c).setPreferredWidth(weights[c]);
-            if (c == 7) tabla.getColumnModel().getColumn(c).setCellRenderer(new EstadoCell());
+            if (c == 7) tabla.getColumnModel().getColumn(c).setCellRenderer(new EstadoPacienteRenderer());
             else {
                 tabla.getColumnModel().getColumn(c).setCellRenderer(new DefaultTableCellRenderer() {
                     @Override public Component getTableCellRendererComponent(JTable t, Object v, boolean sel, boolean focused, int row, int col) {
@@ -523,6 +529,7 @@ public class PanelPacientes extends JPanel {
             controlador.eliminar(p);
             cargarTabla(); actualizarIndicadores();
             showSummaryPanel();
+            AvisoVisual.exito(this,"Paciente eliminado correctamente");
         } catch (RuntimeException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "No se pudo eliminar", JOptionPane.WARNING_MESSAGE);
         }
@@ -560,19 +567,12 @@ public class PanelPacientes extends JPanel {
         return l;
     }
     private static JButton boton(String txt, boolean primary) {
-        JButton b = new JButton(txt); b.setFont(new Font("Segoe UI", Font.BOLD, 13));
-        b.setForeground(primary ? Color.WHITE : NAVY);
-        b.setBackground(primary ? GREEN : Color.WHITE);
-        b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(primary ? GREEN : BORDER), new EmptyBorder(11, 15, 11, 15)));
-        return b;
+        return ClinicUI.button(txt,primary);
     }
     private static JButton miniBoton(String text) {
-        JButton b = new JButton(text); b.setFont(new Font("Segoe UI", Font.BOLD, 11));
-        b.setForeground(BLUE); b.setBackground(Color.WHITE); b.setFocusPainted(false);
-        b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        b.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(BORDER), new EmptyBorder(6, 8, 6, 8)));
+        RoundedButton b = new RoundedButton(text,false).withRadius(13);
+        b.setFont(new Font("Segoe UI",Font.BOLD,11));
+        b.setBorder(new EmptyBorder(7,10,7,10));
         return b;
     }
     private static JButton iconBoton(String text) {
@@ -585,73 +585,4 @@ public class PanelPacientes extends JPanel {
         b.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return b;
     }
-    private static final class Tarjeta extends JPanel {
-        private final Color background, outline; private final int radius;
-        Tarjeta(Color background, Color outline, int radius) {
-            this.background = background; this.outline = outline; this.radius = radius; setOpaque(false);
-        }
-        @Override protected void paintComponent(Graphics gg) {
-            Graphics2D g = (Graphics2D) gg.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(background); g.fillRoundRect(0, 0, getWidth()-1, getHeight()-1, radius, radius);
-            if (outline != null) { g.setColor(outline); g.drawRoundRect(0, 0, getWidth()-2, getHeight()-2, radius, radius); }
-            g.dispose(); super.paintComponent(gg);
-        }
-    }
-    private static class EstadoCell extends JPanel implements TableCellRenderer {
-        private final JLabel pill = new JLabel();
-        EstadoCell() { setLayout(new FlowLayout(FlowLayout.LEFT, 3, 7)); setOpaque(true);
-            pill.setOpaque(true); pill.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-            pill.setBorder(new EmptyBorder(4, 5, 4, 5)); add(pill); }
-        @Override public Component getTableCellRendererComponent(JTable table, Object value, boolean selected, boolean focus, int row, int col) {
-            String state = String.valueOf(value);
-            setBackground(selected ? table.getSelectionBackground() : Color.WHITE);
-            pill.setText("● " + state);
-            if (state.equals("Activo")) { pill.setForeground(new Color(10, 116, 63)); pill.setBackground(new Color(220, 248, 230)); }
-            else if (state.equals("Nuevo")) { pill.setForeground(BLUE); pill.setBackground(new Color(226, 238, 255)); }
-            else { pill.setForeground(new Color(159, 97, 8)); pill.setBackground(new Color(255, 238, 204)); }
-            return this;
-        }
-    }
-    private final class DonaPacientes extends JPanel {
-        DonaPacientes() { setOpaque(false); }
-        @Override protected void paintComponent(Graphics gg) {
-            super.paintComponent(gg);
-            Graphics2D g = (Graphics2D) gg.create();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            g.setColor(NAVY); g.drawString("Distribución por sexo", 8, 22);
-            int w = getWidth(), h = getHeight();
-            int diameter = Math.max(75, Math.min(Math.min(w - 142, h - 58), 160));
-            int x = 6, y = Math.max(36, (h - diameter) / 2 + 12);
-            g.setStroke(new BasicStroke(19, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND));
-            int inset = 11, d = Math.max(40, diameter - 22);
-            long female = pacientes.stream().filter(p -> p.getSexo().equals("F")).count();
-            int percentage = pacientes.isEmpty() ? 0 : (int) Math.round(360d * female / pacientes.size());
-            g.setColor(new Color(63, 155, 240)); g.drawArc(x + inset, y + inset, d, d, 90, -360);
-            g.setColor(new Color(56, 204, 133)); g.drawArc(x + inset, y + inset, d, d, 90, -percentage);
-            g.setStroke(new BasicStroke(1));
-            g.setColor(Color.WHITE); g.fillOval(x + 32, y + 32, d - 42, d - 42);
-            g.setColor(NAVY); g.setFont(new Font("Segoe UI", Font.BOLD, 12));
-            int male = pacientes.size() - (int) female;
-            String total = String.valueOf(pacientes.size());
-            FontMetrics fm = g.getFontMetrics();
-            int tx = x + diameter/2 - fm.stringWidth(total)/2;
-            g.drawString(total, tx, y + diameter/2 + 2);
-            g.setFont(new Font("Segoe UI", Font.PLAIN, 10));
-            String sub = "pacientes";
-            FontMetrics fm2 = g.getFontMetrics();
-            g.drawString(sub, x + diameter/2 - fm2.stringWidth(sub)/2, y + diameter/2 + 18);
-            int lx = x + diameter + 10, ly = y + 26;
-            g.setColor(new Color(56, 204, 133)); g.fillOval(lx, ly, 12, 12);
-            g.setColor(NAVY); g.drawString("Femenino", lx + 18, ly + 10);
-            g.drawString(pacientes.isEmpty()?"0%":Math.round(female*100d/pacientes.size()) + "%", lx + 18, ly + 26);
-            ly += 48;
-            g.setColor(new Color(63, 155, 240)); g.fillOval(lx, ly, 12, 12);
-            g.setColor(NAVY); g.drawString("Masculino", lx + 18, ly + 10);
-            g.drawString(pacientes.isEmpty()?"0%":Math.round(male*100d/pacientes.size()) + "%", lx + 18, ly + 26);
-            g.dispose();
-        }
-    }
-
 }

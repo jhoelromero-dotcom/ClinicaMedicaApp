@@ -1,6 +1,7 @@
 package com.medicaapp.dao;
 
 import com.medicaapp.persistencia.ClinicStore;
+import com.medicaapp.servicio.HistorialActividad;
 import java.io.IOException;
 import java.nio.file.*;
 import java.util.*;
@@ -25,7 +26,7 @@ public final class ConfiguracionDAO {
     public void guardar(Map<String,String> cambios) {
         Map<String,String> antes = obtener();
         cambios.forEach(store::set);
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Configuración","Actualizar","Parámetros generales"); }
         catch(RuntimeException e) { antes.forEach(store::set); throw e; }
     }
     public void respaldoLocal(Path target) throws IOException {

@@ -1,6 +1,6 @@
 package com.medicaapp.controlador;
 
-import com.medicaapp.controlador.DatosFormularios.DatosPago;
+import com.medicaapp.dto.DatosFormularios.DatosPago;
 
 import com.medicaapp.dao.PagoDAO;
 import com.medicaapp.modelo.*;

@@ -2,7 +2,8 @@ package com.medicaapp.persistencia;
 
 import com.medicaapp.modelo.*;
 import com.medicaapp.conexion.ConexionBD;
-import com.medicaapp.persistencia.SqlSchemaValidator;
+import static com.medicaapp.persistencia.JdbcStatements.*;
+import static com.medicaapp.persistencia.SqlClinicValues.*;
 
 import java.sql.*;
 import java.math.BigDecimal;
@@ -160,55 +161,12 @@ public final class SqlClinicRepository {
         for(Map.Entry<Paciente,Integer> e:patientKeys.entrySet())if(e.getValue()==dbId)return e.getKey().getId();
         return null;
     }
-    private static String sig(Paciente p){return String.join("\u001f",p.getId(),p.getNombre(),p.getDni(),""+p.getEdad(),p.getSexo(),p.getTelefono(),p.getCorreo(),p.getSeguro(),p.getEstado(),p.getUltimaVisita());}
-    private static String sig(Medico m){return String.join("\u001f",m.getCmp(),m.getNombre(),m.getEspecialidad(),m.getTurno(),m.getEstado());}
-    private static String sig(Cita c){return String.join("\u001f",c.getPaciente(),c.getMedico(),c.getEspecialidad(),c.getFecha().toString(),c.getHora().toString(),c.getEstado());}
-    private static String sig(Pago p){return String.join("\u001f",p.getPacienteId(),""+p.getCitaId(),p.getMonto().toPlainString(),p.getMetodo(),p.getEstado(),p.getFecha().toString());}
-    private static String emptyTo(String text,String fallback){return text==null||text.isBlank()?fallback:text;}
-    private static String fullName(String first,String last){return (emptyTo(first,"")+" "+emptyTo(last,"")).trim();}
-    private static String[] splitName(String name){
-        String clean=emptyTo(name,"").trim();int space=clean.lastIndexOf(' ');
-        return space<0?new String[]{clean,"-"}:new String[]{clean.substring(0,space),clean.substring(space+1)};
-    }
-    private static void run(Connection cn,String sql,Object...args)throws SQLException{
-        try(PreparedStatement st=cn.prepareStatement(sql)){bind(st,args);st.executeUpdate();}
-    }
-    private static void bind(PreparedStatement st,Object...args)throws SQLException{
-        for(int i=0;i<args.length;i++){
-            Object v=args[i];
-            if(v instanceof LocalDate d)st.setDate(i+1,java.sql.Date.valueOf(d));
-            else if(v instanceof LocalTime t)st.setTime(i+1,Time.valueOf(t));
-            else if(v==null)st.setNull(i+1,Types.NULL);
-            else st.setObject(i+1,v);
-        }
-    }
-    private static int inserted(Connection cn,String sql,Object...args)throws SQLException{
-        try(PreparedStatement st=cn.prepareStatement(sql,Statement.RETURN_GENERATED_KEYS)){
-            bind(st,args);st.executeUpdate();
-            try(ResultSet keys=st.getGeneratedKeys()){if(keys.next())return keys.getInt(1);}
-            throw new SQLException("No se recibió ID al guardar: "+sql);
-        }
-    }
-    private static Integer lookup(Connection cn,String sql,Object...args)throws SQLException{
-        try(PreparedStatement st=cn.prepareStatement(sql)){bind(st,args);try(ResultSet r=st.executeQuery()){return r.next()?r.getInt(1):null;}}
-    }
     private static int speciality(Connection cn,String name)throws SQLException{
         String normalized=emptyTo(name,"Medicina general");
         Integer id=lookup(cn,"SELECT TOP(1) id FROM dbo.Especialidad WHERE nombre=?",normalized);
         if(id!=null)return id;
         return inserted(cn,"INSERT INTO dbo.Especialidad(nombre) VALUES(?)",normalized);
     }
-    private static LocalDate parseVisit(String value){
-        if(value==null||value.isBlank()||value.equals("—"))return null;
-        try{return LocalDate.parse(value.trim(),DateTimeFormatter.ofPattern("dd MMM yyyy",new Locale("es","PE")));}
-        catch(Exception ignored){return null;}
-    }
-    private static String syntheticDni(Medico m){
-        String c=m.getCmp().replaceAll("[^0-9]","");
-        if(c.length()>10)c=c.substring(c.length()-10);
-        return "MED"+c;
-    }
-
     /** Aplica altas, modificaciones y bajas en una única transacción SQL Server. */
     public synchronized void save(ClinicStore.Data data)throws SQLException{
         IdentityHashMap<Paciente,Integer> newPat=new IdentityHashMap<>(patientKeys);
@@ -432,26 +390,5 @@ public final class SqlClinicRepository {
     private static Integer citaIdFor(ClinicStore.Data data,int uiId,IdentityHashMap<Cita,Integer> ids){
         for(Cita c:data.citas)if(c.getId()==uiId)return ids.get(c);
         return null;
-    }
-    private static Integer parseInteger(String value){
-        if(value==null)return null;
-        Matcher m=Pattern.compile("\\d+").matcher(value);
-        if(!m.find())return null;
-        try{return Integer.parseInt(m.group());}catch(NumberFormatException ex){return null;}
-    }
-    private static Integer parsePressure(String pressure,int index){
-        if(pressure==null)return null;
-        Matcher m=Pattern.compile("\\d+").matcher(pressure);
-        int i=0;while(m.find()){if(i++==index)return Integer.parseInt(m.group());}
-        return null;
-    }
-    private static BigDecimal parseDecimal(String value){
-        if(value==null)return null;
-        Matcher m=Pattern.compile("\\d+(?:[.,]\\d+)?").matcher(value);
-        if(!m.find())return null;
-        try{return new BigDecimal(m.group().replace(',','.'));}catch(NumberFormatException ex){return null;}
-    }
-    private static int positiveDuration(String text){
-        try{return Math.max(5,Math.min(480,Integer.parseInt(text)));}catch(NumberFormatException ex){return 30;}
     }
 }

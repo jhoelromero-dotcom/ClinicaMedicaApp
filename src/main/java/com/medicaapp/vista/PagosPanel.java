@@ -6,6 +6,7 @@ import com.medicaapp.controlador.PagoControlador;
 import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
+import com.medicaapp.vista.componentes.AvisoVisual;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -74,7 +75,7 @@ public class PagosPanel extends JPanel {
     private JPanel tablaCard(){
         ClinicUI.Card card=ClinicUI.card();card.setLayout(new BorderLayout(0,9));card.setBorder(new EmptyBorder(13,13,12,13));
         JPanel header=new JPanel(new BorderLayout());header.setOpaque(false);
-        header.add(ClinicUI.text("Pagos registrados",17,true,NAVY),BorderLayout.WEST);
+        header.add(ClinicUI.iconTitle("Pagos registrados","card",17,NAVY),BorderLayout.WEST);
         count=ClinicUI.text("",11,false,MUTED);header.add(count,BorderLayout.EAST);
         card.add(header,BorderLayout.NORTH);
         JScrollPane sp=new JScrollPane(tabla);sp.setBorder(null);sp.getViewport().setBackground(Color.WHITE);card.add(sp,BorderLayout.CENTER);
@@ -92,10 +93,10 @@ public class PagosPanel extends JPanel {
     private JPanel resumen(){
         ClinicUI.Card side=ClinicUI.card();side.setLayout(new GridBagLayout());side.setBorder(new EmptyBorder(13,12,12,12));
         GridBagConstraints g=new GridBagConstraints();g.gridx=0;g.weightx=1;g.fill=GridBagConstraints.BOTH;
-        g.gridy=0;g.weighty=0;g.insets=new Insets(0,0,8,0);side.add(ClinicUI.text("Resumen de cobros",16,true,NAVY),g);
+        g.gridy=0;g.weighty=0;g.insets=new Insets(0,0,8,0);side.add(ClinicUI.iconTitle("Resumen de cobros","money",16,NAVY),g);
         g.gridy=1;g.weighty=.40;metodos.setOpaque(false);
         ClinicUI.Card methods=new ClinicUI.Card(new Color(246,249,254),null,13);methods.setLayout(new BorderLayout(0,7));methods.setBorder(new EmptyBorder(10,10,10,10));
-        methods.add(ClinicUI.text("Distribución por método",12,true,NAVY),BorderLayout.NORTH);methods.add(metodos,BorderLayout.CENTER);
+        methods.add(ClinicUI.iconTitle("Distribución por método","card",12,NAVY),BorderLayout.NORTH);methods.add(metodos,BorderLayout.CENTER);
         side.add(methods,g);
         g.gridy=2;g.weighty=.30;g.insets=new Insets(9,0,9,0);
         ClinicUI.Card alerts=new ClinicUI.Card(new Color(255,248,235),null,13);alerts.setLayout(new BorderLayout());alerts.setBorder(new EmptyBorder(10,10,10,10));
@@ -175,7 +176,7 @@ public class PagosPanel extends JPanel {
         Pago p=seleccionado();if(p==null)return;
         if(JOptionPane.showConfirmDialog(this,"¿Confirmar recepción de S/ "+p.getMonto()+"?",
                 "Confirmar pago",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
-        try {controlador.marcarPagado(p);refrescar();mostrarResumen();}
+        try {controlador.marcarPagado(p);refrescar();mostrarResumen();AvisoVisual.exito(this,"Pago confirmado correctamente");}
         catch(RuntimeException ex){mostrarError(ex);}
     }
     private void eliminar(){
@@ -183,7 +184,7 @@ public class PagosPanel extends JPanel {
         if(controlador.requiereConfirmacion() &&
             JOptionPane.showConfirmDialog(this,"¿Eliminar el pago #"+p.getId()+"? Esta acción no se puede deshacer.",
                 "Eliminar pago",JOptionPane.YES_NO_OPTION)!=JOptionPane.YES_OPTION)return;
-        try {controlador.eliminar(p);refrescar();mostrarResumen();}
+        try {controlador.eliminar(p);refrescar();mostrarResumen();AvisoVisual.exito(this,"Pago eliminado correctamente");}
         catch(RuntimeException ex){mostrarError(ex);}
     }
     private void comprobante(){
@@ -206,7 +207,7 @@ public class PagosPanel extends JPanel {
             refrescar();
             seleccionarPago(result.getId());
             ver();
-            JOptionPane.showMessageDialog(this,nuevo?"Pago registrado correctamente.":"Pago actualizado correctamente.");
+            AvisoVisual.exito(this,nuevo?"Pago registrado correctamente":"Pago actualizado correctamente");
         } catch(RuntimeException ex){formPago.mostrarError(ex.getMessage());}
     }
     private void seleccionarPago(int id){

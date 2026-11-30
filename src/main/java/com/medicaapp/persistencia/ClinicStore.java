@@ -66,9 +66,8 @@ public final class ClinicStore {
             startupWarning=null; // Modo local seleccionado explícitamente para pruebas.
         }
         if(Files.exists(file)){
-            try(ObjectInputStream in=new CompatibleObjectInputStream(Files.newInputStream(file))){
-                Object raw=in.readObject();
-                if(!(raw instanceof Data d))throw new IOException("Formato no compatible");
+            try {
+                Data d=LocalDataRepository.read(file);
                 if(d.pacientes==null||d.citas==null||d.medicos==null||d.pagos==null||d.historias==null)throw new IOException("Archivo incompleto");
                 data=d; if(data.ajustes==null)data.ajustes=defaults();
             }catch(Exception ex){
@@ -80,25 +79,6 @@ public final class ClinicStore {
         }else data=new Data();
     }
 
-    /** Compatibilidad con el archivo medicaapp.dat de las clases sin paquete.
-     * Solo se aceptan los cinco tipos exactos utilizados por la versión anterior.
-     * La copia antigua se conserva automáticamente al guardar.
-     */
-    private static final class CompatibleObjectInputStream extends ObjectInputStream {
-        CompatibleObjectInputStream(InputStream in) throws IOException { super(in); }
-        @Override protected ObjectStreamClass readClassDescriptor() throws IOException, ClassNotFoundException {
-            ObjectStreamClass incoming = super.readClassDescriptor();
-            Class<?> target = switch (incoming.getName()) {
-                case "ClinicStore$Data" -> Data.class;
-                case "Paciente" -> Paciente.class;
-                case "Cita" -> Cita.class;
-                case "Medico" -> Medico.class;
-                case "Pago" -> Pago.class;
-                default -> null;
-            };
-            return target == null ? incoming : ObjectStreamClass.lookup(target);
-        }
-    }
     private boolean localReadError=false;
     public static synchronized ClinicStore get(){
         if(instance==null){
@@ -136,15 +116,13 @@ public final class ClinicStore {
     }
     private void writeLocal(){
         try {
-            Files.createDirectories(file.getParent());
-            Path temp=file.resolveSibling(file.getFileName()+".tmp");
-            try(ObjectOutputStream out=new ObjectOutputStream(Files.newOutputStream(temp))){out.writeObject(data);}
-            if(Files.exists(file))Files.copy(file,file.resolveSibling("medicaapp.bak"),StandardCopyOption.REPLACE_EXISTING);
-            try{Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-            catch(AtomicMoveNotSupportedException ex){Files.move(temp,file,StandardCopyOption.REPLACE_EXISTING);}
-        }catch(IOException ex){
-            if(sql!=null){System.err.println("Guardado en SQL completado, no se pudo actualizar la copia local: "+ex.getMessage());}
-            else throw new IllegalStateException("No se pudieron guardar los datos locales: "+ex.getMessage(),ex);
+            LocalDataRepository.write(file, data);
+        } catch(IOException ex) {
+            if(sql!=null){
+                System.err.println("Guardado en SQL completado, no se pudo actualizar la copia local: " + ex.getMessage());
+            } else {
+                throw new IllegalStateException("No se pudieron guardar los datos locales: " + ex.getMessage(), ex);
+            }
         }
     }
 }

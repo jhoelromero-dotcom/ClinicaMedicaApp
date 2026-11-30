@@ -6,6 +6,8 @@ import com.medicaapp.dao.MedicoDAO;
 import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
+import com.medicaapp.vista.componentes.MedicalIcon;
+import com.medicaapp.vista.componentes.AvisoVisual;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
@@ -76,7 +78,7 @@ public class MedicosPanel extends JPanel {
     private JPanel controles() {
         JPanel wrap = new JPanel(new BorderLayout(10, 0)); wrap.setOpaque(false); wrap.setPreferredSize(new Dimension(1020, 40));
         JPanel left = new JPanel(new BorderLayout(7, 0)); left.setOpaque(false);
-        left.add(ClinicUI.text("⌕", 24, false, MUTED), BorderLayout.WEST);
+        left.add(new JLabel(new MedicalIcon("search",GREEN,24)), BorderLayout.WEST);
         buscador.setToolTipText("Buscar por nombre, CMP o especialidad");
         left.add(buscador, BorderLayout.CENTER);
         wrap.add(left, BorderLayout.CENTER);
@@ -103,7 +105,7 @@ public class MedicosPanel extends JPanel {
         ClinicUI.Card card = ClinicUI.card();
         card.setLayout(new BorderLayout(0, 10)); card.setBorder(new EmptyBorder(14, 14, 14, 14));
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
-        top.add(ClinicUI.text("Lista de médicos", 17, true, NAVY), BorderLayout.WEST);
+        top.add(ClinicUI.iconTitle("Lista de médicos", "doctor", 17, NAVY), BorderLayout.WEST);
         totalRows=ClinicUI.text("", 11, false, MUTED);
         top.add(totalRows, BorderLayout.EAST);
         card.add(top, BorderLayout.NORTH);
@@ -132,7 +134,7 @@ public class MedicosPanel extends JPanel {
     private JPanel resumenCard() {
         ClinicUI.Card side = ClinicUI.card(); side.setLayout(new GridBagLayout()); side.setBorder(new EmptyBorder(14, 13, 13, 13));
         GridBagConstraints g = new GridBagConstraints(); g.gridx = 0; g.weightx = 1; g.fill = GridBagConstraints.BOTH;
-        g.gridy = 0; g.weighty = 0; g.insets = new Insets(0,0,10,0); side.add(ClinicUI.text("Resumen médico", 16, true, NAVY), g);
+        g.gridy = 0; g.weighty = 0; g.insets = new Insets(0,0,10,0); side.add(ClinicUI.iconTitle("Resumen médico", "doctor", 16, NAVY), g);
         g.gridy = 1; g.weighty = .18; g.insets = new Insets(0,0,8,0); side.add(kpi("✚", "Médicos registrados", "0", new Color(232, 243, 255)), g);
         g.gridy = 2; side.add(kpi("✓", "Médicos activos", "0", new Color(231, 249, 240)), g);
         g.gridy = 3; side.add(kpi("⌚", "Citas de hoy", "0", new Color(232, 243, 255)), g);
@@ -145,7 +147,7 @@ public class MedicosPanel extends JPanel {
     private JPanel especialidades() {
         ClinicUI.Card card = new ClinicUI.Card(new Color(247, 250, 254), null, 14);
         card.setLayout(new BorderLayout(0,7)); card.setBorder(new EmptyBorder(12, 11, 12, 11));
-        card.add(ClinicUI.text("Especialidades principales", 13, true, NAVY),BorderLayout.NORTH);
+        card.add(ClinicUI.iconTitle("Especialidades principales", "specialty", 13, NAVY),BorderLayout.NORTH);
         specialtyRows=new JPanel(new GridLayout(4,1,0,7));specialtyRows.setOpaque(false);
         card.add(specialtyRows,BorderLayout.CENTER);
         return card;
@@ -162,7 +164,9 @@ public class MedicosPanel extends JPanel {
     private JPanel kpi(String icon, String title, String value, Color bg) {
         ClinicUI.Card c = new ClinicUI.Card(bg, null, 14);
         c.setLayout(new BorderLayout(7,0)); c.setBorder(new EmptyBorder(10, 12, 10, 12));
-        c.add(ClinicUI.text(icon, 22, true, GREEN), BorderLayout.WEST);
+        String tipo = title.equals("Especialidades") ? "specialty" :
+                icon.equals("⌚") ? "clock" : icon.equals("✓") ? "check" : "doctor";
+        c.add(new JLabel(new MedicalIcon(tipo, GREEN, 27)), BorderLayout.WEST);
         JLabel count=ClinicUI.text(value,22,true,NAVY);indicadores.put(title,count);
         c.add(ClinicUI.stack(3,ClinicUI.text(title,12,false,NAVY),count),BorderLayout.CENTER);
         return c;
@@ -282,6 +286,7 @@ public class MedicosPanel extends JPanel {
                 if(err!=null){validation.setText("<html>"+escapeHtml(err)+"</html>");return;}
                 Medico result=controller.guardar(form.datos(),original);
                 refrescar();seleccionar(result);mostrarFicha(result);
+                AvisoVisual.exito(this, original==null?"Médico registrado correctamente":"Médico actualizado correctamente");
             }catch(RuntimeException ex){validation.setText("<html>"+escapeHtml(ex.getMessage())+"</html>");}
         });
         cancel.addActionListener(e->{if(original==null)mostrarResumen();else mostrarFicha(original);});
@@ -306,7 +311,8 @@ public class MedicosPanel extends JPanel {
         String val=(String)JOptionPane.showInputDialog(this,"Nuevo estado para "+m.getNombre(),"Estado médico",
                 JOptionPane.QUESTION_MESSAGE,null,new String[]{"Activo","En descanso","Inactivo"},m.getEstado());
         if(val!=null){
-            try{controller.cambiarEstado(m,val);refrescar();mostrarFicha(m);}
+            try{controller.cambiarEstado(m,val);refrescar();mostrarFicha(m);
+                AvisoVisual.exito(this,"Estado del médico actualizado");}
             catch(RuntimeException ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"No se guardó",JOptionPane.ERROR_MESSAGE);}
         }
     }
@@ -315,7 +321,7 @@ public class MedicosPanel extends JPanel {
         if(Boolean.parseBoolean(ClinicStore.get().get("confirmaciones")) &&
                 JOptionPane.showConfirmDialog(this,"¿Eliminar a "+m.getNombre()+"?","Confirmar",JOptionPane.YES_NO_OPTION)
                     !=JOptionPane.YES_OPTION) return;
-        try{controller.eliminar(m);refrescar();mostrarResumen();}
+        try{controller.eliminar(m);refrescar();mostrarResumen();AvisoVisual.exito(this,"Médico eliminado correctamente");}
         catch(RuntimeException ex){JOptionPane.showMessageDialog(this,ex.getMessage(),"No se eliminó",JOptionPane.WARNING_MESSAGE);}
     }
     private void exportar(){List<String[]> rows=new ArrayList<>();for(Medico m:medicos)rows.add(new String[]{m.getCmp(),m.getNombre(),m.getEspecialidad(),m.getTurno(),m.getEstado()});

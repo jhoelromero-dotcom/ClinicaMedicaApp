@@ -3,7 +3,8 @@ package com.medicaapp.dao;
 import com.medicaapp.modelo.Cita;
 import com.medicaapp.modelo.Paciente;
 import com.medicaapp.persistencia.ClinicStore;
-import com.medicaapp.controlador.DatosFormularios.DatosPaciente;
+import com.medicaapp.servicio.HistorialActividad;
+import com.medicaapp.dto.DatosFormularios.DatosPaciente;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -42,7 +43,7 @@ public class PacienteDAO {
                 LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es", "PE"))),
                 d.seguro(), d.estado(), d.dni().trim(), d.correo().trim());
         listar().add(nuevo);
-        try { store.save(); return nuevo; }
+        try { store.save(); HistorialActividad.registrar("Pacientes","Crear",nuevo.getId()); return nuevo; }
         catch (RuntimeException ex) { listar().remove(nuevo); throw ex; }
     }
 
@@ -60,7 +61,7 @@ public class PacienteDAO {
                 d.telefono().replaceAll("[\\s-]", ""), d.seguro(), d.estado(),
                 d.dni().trim(), d.correo().trim());
         for (Cita c : citasAfectadas) c.actualizar(actual.getNombre(), c.getMedico(), c.getEspecialidad(), c.getFecha(), c.getHora(), c.getEstado());
-        try { store.save(); return actual; }
+        try { store.save(); HistorialActividad.registrar("Pacientes","Actualizar",actual.getId()); return actual; }
         catch (RuntimeException ex) {
             actual.actualizar(name, age, sex, phone, insurance, status, dni, email);
             for (Cita c : citasAfectadas) c.actualizar(name, c.getMedico(), c.getEspecialidad(), c.getFecha(), c.getHora(), c.getEstado());
@@ -76,7 +77,7 @@ public class PacienteDAO {
         if (index < 0) return;
         String[] historia = store.historias().remove(p.getId());
         listar().remove(index);
-        try { store.save(); }
+        try { store.save(); HistorialActividad.registrar("Pacientes","Eliminar",p.getId()); }
         catch (RuntimeException ex) {
             listar().add(index, p);
             if (historia != null) store.historias().put(p.getId(), historia);

@@ -1,7 +1,7 @@
-package com.medicaapp.controlador;
+package com.medicaapp.dto;
 
 /**
- * Tipos de datos usados por los formularios.
+ * Objetos de transferencia de datos (DTO) usados por los formularios.
  * Cada record conserva campos y tipos propios para no mezclar módulos.
  * No contiene lógica de base de datos ni componentes Swing.
  */
