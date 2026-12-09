@@ -10,6 +10,9 @@ import java.util.List;
 /** Pago vinculado a un paciente, opcionalmente a una cita. */
 public class Pago implements Serializable {
     private static final long serialVersionUID = 1L;
+    public static final List<String> METODOS = List.of("Efectivo", "Yape", "Plin", "Tarjeta", "Transferencia");
+    public static final List<String> ESTADOS = List.of("Pendiente", "Pagado", "Observado", "Anulado");
+
     private int id;
     private String pacienteId;
     private int citaId;

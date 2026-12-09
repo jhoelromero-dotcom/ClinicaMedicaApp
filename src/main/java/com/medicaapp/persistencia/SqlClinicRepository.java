@@ -1,5 +1,6 @@
 package com.medicaapp.persistencia;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.modelo.*;
 import com.medicaapp.conexion.ConexionBD;
 import static com.medicaapp.persistencia.JdbcStatements.*;
@@ -9,7 +10,6 @@ import java.sql.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.*;
 
@@ -32,7 +32,6 @@ public final class SqlClinicRepository {
     private final Set<Integer> knownPatients = new HashSet<>(), knownDoctors = new HashSet<>(),
             knownAppointments = new HashSet<>(), knownPayments = new HashSet<>();
     private final Set<String> knownHistories = new HashSet<>();
-    private final DateTimeFormatter visitDate = DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es","PE"));
 
     public SqlClinicRepository() throws SQLException {
         try (Connection cn = ConexionBD.abrir()) {
@@ -68,7 +67,7 @@ public final class SqlClinicRepository {
                     java.sql.Date last=r.getDate(12);
                     Paciente p=new Paciente(code,fullName(r.getString(3),r.getString(4)),r.getInt(9),
                             emptyTo(r.getString(8),"F"),emptyTo(r.getString(6),""),
-                            last==null?"—":last.toLocalDate().format(visitDate),
+                            last==null?"—":last.toLocalDate().format(FormatosFecha.ULTIMA_VISITA),
                             emptyTo(r.getString(10),"—"),emptyTo(r.getString(11),"Activo"),
                             emptyTo(r.getString(5),""),emptyTo(r.getString(7),""));
                     data.pacientes.add(p);patientKeys.put(p,id);knownPatients.add(id);knownPatientValues.put(p,sig(p));

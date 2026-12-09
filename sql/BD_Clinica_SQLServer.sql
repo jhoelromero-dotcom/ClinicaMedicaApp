@@ -694,3 +694,234 @@ ORDER BY c.fecha, c.hora;
 
 GO
 
+GO
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Persona (nombres, apellidos, dni, correo, sexo, fecha_nacimiento)
+SELECT s.nombres, s.apellidos, s.dni, s.correo, s.sexo, CONVERT(DATE, s.fecha_nacimiento, 112)
+FROM (VALUES
+ (N'Valeria', N'Cabrera Soto',       '99992606', 'valeria.cabrera@example.com', 'F', '19930912'),
+ (N'Diego',   N'Salazar León',       '99992607', 'diego.salazar@example.com',   'M', '19880124'),
+ (N'Lucía',   N'Benavides Ríos',     '99992608', 'lucia.benavides@example.com', 'F', '20020618'),
+ (N'Mateo',   N'Cárdenas Paz',       '99992609', 'mateo.cardenas@example.com',  'M', '20140207'),
+ (N'Rosa',    N'Villanueva Campos',  '99992610', 'rosa.villanueva@example.com', 'F', '19581120'),
+ (N'Camila',  N'Ponce Mena',         '99992614', 'camila.ponce@example.com',    'F', '19820402'),
+ (N'Ernesto', N'Valdez Navarro',     '99992615', 'ernesto.valdez@example.com',  'M', '19760809'),
+ (N'Paula',   N'Jiménez Salcedo',    '99992616', 'paula.jimenez@example.com',   'F', '19861201')
+) AS s(nombres, apellidos, dni, correo, sexo, fecha_nacimiento)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Persona p WHERE p.dni = s.dni);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Paciente (id, seguro, codigo, edad, estado, fecha_registro)
+SELECT p.id, s.seguro, s.codigo, s.edad, N'Activo', CONVERT(DATETIME2(0), s.fecha_registro, 126)
+FROM (VALUES
+ ('99992606', N'EPS',        'P-DIC26-06', 33, '2026-12-01T08:00:00'),
+ ('99992607', N'Particular', 'P-DIC26-07', 38, '2026-12-02T09:15:00'),
+ ('99992608', N'EsSalud',    'P-DIC26-08', 24, '2026-12-03T09:30:00'),
+ ('99992609', N'Particular', 'P-DIC26-09', 12, '2026-12-04T12:45:00'),
+ ('99992610', N'EsSalud',    'P-DIC26-10', 68, '2026-12-07T08:10:00')
+) AS s(dni, seguro, codigo, edad, fecha_registro)
+JOIN dbo.Persona p ON p.dni = s.dni
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Paciente pac WHERE pac.id = p.id);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Medico (id, cmp, horario, id_especialidad, turno, estado)
+SELECT p.id, s.cmp, N'Lun-Vie 08:00-18:00', e.id, N'Completo', N'Activo'
+FROM (VALUES
+ ('99992614', 'CMP-DIC26-14', N'Dermatología'),
+ ('99992615', 'CMP-DIC26-15', N'Traumatología'),
+ ('99992616', 'CMP-DIC26-16', N'Medicina interna')
+) AS s(dni, cmp, especialidad)
+JOIN dbo.Persona p ON p.dni = s.dni
+JOIN dbo.Especialidad e ON e.nombre = s.especialidad
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Medico m WHERE m.id = p.id);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Cita (id_paciente, id_medico, fecha, hora, motivo, estado, id_especialidad, duracion_minutos)
+SELECT pac.id, med.id, CONVERT(DATE, s.fecha, 112), CONVERT(TIME(0), s.hora),
+       s.motivo, s.estado, med.id_especialidad, 30
+FROM (VALUES
+ ('99992606','99992614','20261201','08:45',N'Evaluación de irritación cutánea por exposición solar',N'Atendida'),
+ ('99992607','99992615','20261202','11:00',N'Control de molestias de rodilla tras actividad deportiva',N'Atendida'),
+ ('99992608','99992616','20261203','10:30',N'Chequeo integral y revisión de análisis preventivos',N'Atendida'),
+ ('99992609','99992611','20261204','15:00',N'Control escolar y evaluación general',N'Atendida'),
+ ('99992610','99992612','20261207','09:15',N'Seguimiento cardiovascular preventivo',N'Atendida'),
+ ('99992601','99992614','20261208','08:45',N'Revisión de lesión cutánea leve',N'Atendida'),
+ ('99992605','99992616','20261208','11:30',N'Evaluación de cansancio y control general',N'Atendida'),
+ ('99992602','99992615','20261210','17:00',N'Evaluación musculoesquelética de hombro',N'Confirmada'),
+ ('99992607','99992614','20261215','13:30',N'Evaluación dermatológica de rutina',N'Pendiente'),
+ ('99992610','99992612','20261228','10:00',N'Control cardiológico cancelado por el paciente',N'Cancelada')
+) AS s(dni_paciente, dni_medico, fecha, hora, motivo, estado)
+JOIN dbo.Persona pp ON pp.dni = s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id = pp.id
+JOIN dbo.Persona pm ON pm.dni = s.dni_medico
+JOIN dbo.Medico med ON med.id = pm.id
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.Cita c
+    WHERE c.id_paciente = pac.id AND c.id_medico = med.id
+      AND c.fecha = CONVERT(DATE, s.fecha, 112)
+      AND c.hora = CONVERT(TIME(0), s.hora)
+)
+AND (
+    s.estado = N'Cancelada'
+    OR NOT EXISTS (
+        SELECT 1 FROM dbo.Cita c
+        WHERE c.id_medico = med.id
+          AND c.fecha = CONVERT(DATE, s.fecha, 112)
+          AND c.hora = CONVERT(TIME(0), s.hora)
+          AND c.estado <> N'Cancelada'
+    )
+);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.HistoriaClinica (id_paciente, fecha_apertura, antecedentes, alergias, grupo_sanguineo)
+SELECT pac.id, CONVERT(DATETIME2(0), s.fecha_apertura, 126),
+       s.antecedentes, s.alergias, s.grupo_sanguineo
+FROM (VALUES
+ ('99992606','2026-12-01T08:35:00',N'Piel sensible; antecedentes de irritación leve',N'No registradas','O+'),
+ ('99992607','2026-12-02T10:40:00',N'Actividad deportiva recreativa frecuente',N'No registradas','A+'),
+ ('99992608','2026-12-03T10:05:00',N'Sin antecedentes relevantes declarados',N'Penicilina (referida)','B+'),
+ ('99992609','2026-12-04T14:40:00',N'Controles de salud escolar periódicos',N'No registradas','O-'),
+ ('99992610','2026-12-07T08:55:00',N'Seguimiento previo de presión arterial',N'No registradas','AB+')
+) AS s(dni, fecha_apertura, antecedentes, alergias, grupo_sanguineo)
+JOIN dbo.Persona per ON per.dni = s.dni
+JOIN dbo.Paciente pac ON pac.id = per.id
+WHERE NOT EXISTS (SELECT 1 FROM dbo.HistoriaClinica h WHERE h.id_paciente = pac.id);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.ConsultaClinica (id_historia, id_cita, id_medico, fecha_consulta, motivo, diagnostico, tratamiento, observaciones)
+SELECT h.id_historia, c.idCita, med.id, CONVERT(DATETIME2(0), s.fecha_consulta, 126),
+       s.motivo, s.diagnostico, s.tratamiento, s.observaciones
+FROM (VALUES
+ ('99992606','99992614','20261201','08:45','2026-12-01T09:00:00',N'Irritación de piel',N'Irritación cutánea leve',N'Cuidado tópico general',N'Seguimiento si persisten las molestias'),
+ ('99992607','99992615','20261202','11:00','2026-12-02T11:15:00',N'Molestia en rodilla',N'Sobrecarga muscular leve',N'Reposo relativo y seguimiento',N'Sin signos de alarma durante la evaluación'),
+ ('99992608','99992616','20261203','10:30','2026-12-03T10:45:00',N'Chequeo preventivo',N'Evaluación clínica general',N'Solicitud de análisis preventivos',N'Control según resultados'),
+ ('99992609','99992611','20261204','15:00','2026-12-04T15:15:00',N'Control escolar',N'Control general sin hallazgos relevantes',N'Recomendaciones preventivas',N'Paciente pediátrico acompañado por responsable'),
+ ('99992610','99992612','20261207','09:15','2026-12-07T09:30:00',N'Control cardiovascular',N'Seguimiento de presión arterial',N'Continuidad del control programado',N'Se programa control posterior')
+) AS s(dni_paciente,dni_medico,fecha,hora,fecha_consulta,motivo,diagnostico,tratamiento,observaciones)
+JOIN dbo.Persona per ON per.dni=s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id=per.id
+JOIN dbo.HistoriaClinica h ON h.id_paciente=pac.id
+JOIN dbo.Persona pm ON pm.dni=s.dni_medico
+JOIN dbo.Medico med ON med.id=pm.id
+JOIN dbo.Cita c ON c.id_paciente=pac.id AND c.id_medico=med.id
+    AND c.fecha=CONVERT(DATE,s.fecha,112) AND c.hora=CONVERT(TIME(0),s.hora)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.ConsultaClinica cc WHERE cc.id_cita=c.idCita);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.SignosVitales (id_consulta, presion_sistolica, presion_diastolica,
+                               temperatura, frecuencia_cardiaca, saturacion_oxigeno)
+SELECT cc.id_consulta, s.sistolica, s.diastolica, s.temperatura, s.frecuencia, s.saturacion
+FROM (VALUES
+ ('99992606','20261201','08:45',118,76,36.7,72,98),
+ ('99992607','20261202','11:00',122,78,36.5,76,99),
+ ('99992608','20261203','10:30',112,72,36.6,70,99),
+ ('99992609','20261204','15:00',106,68,36.5,88,99),
+ ('99992610','20261207','09:15',136,84,36.6,74,97)
+) AS s(dni_paciente,fecha,hora,sistolica,diastolica,temperatura,frecuencia,saturacion)
+JOIN dbo.Persona per ON per.dni=s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id=per.id
+JOIN dbo.Cita c ON c.id_paciente=pac.id AND c.fecha=CONVERT(DATE,s.fecha,112)
+    AND c.hora=CONVERT(TIME(0),s.hora)
+JOIN dbo.ConsultaClinica cc ON cc.id_cita=c.idCita
+WHERE NOT EXISTS (SELECT 1 FROM dbo.SignosVitales sv WHERE sv.id_consulta=cc.id_consulta);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.MedicamentoRecetado (id_consulta, nombre, dosis, frecuencia, duracion, indicaciones)
+SELECT cc.id_consulta, s.nombre, s.dosis, s.frecuencia, s.duracion, s.indicaciones
+FROM (VALUES
+ ('99992606','20261201','08:45',N'Crema hidratante',N'Uso tópico',N'Según indicación profesional',N'7 días',N'Registro ficticio de demostración'),
+ ('99992607','20261202','11:00',N'Gel tópico',N'Uso tópico',N'Según indicación profesional',N'5 días',N'Registro ficticio de demostración')
+) AS s(dni_paciente,fecha,hora,nombre,dosis,frecuencia,duracion,indicaciones)
+JOIN dbo.Persona per ON per.dni=s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id=per.id
+JOIN dbo.Cita c ON c.id_paciente=pac.id AND c.fecha=CONVERT(DATE,s.fecha,112)
+    AND c.hora=CONVERT(TIME(0),s.hora)
+JOIN dbo.ConsultaClinica cc ON cc.id_cita=c.idCita
+WHERE NOT EXISTS (
+  SELECT 1 FROM dbo.MedicamentoRecetado mr
+  WHERE mr.id_consulta=cc.id_consulta AND mr.nombre=s.nombre
+);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.ExamenClinico (id_consulta, tipo, fecha_examen, resultado, estado)
+SELECT cc.id_consulta, s.tipo, CONVERT(DATE,s.fecha_examen,112), s.resultado, s.estado
+FROM (VALUES
+ ('99992607','20261202','11:00',N'Radiografía de rodilla','20261202',N'Pendiente de lectura',N'Pendiente'),
+ ('99992608','20261203','10:30',N'Hemograma completo','20261203',N'Resultados incorporados al control preventivo',N'Realizado'),
+ ('99992610','20261207','09:15',N'Electrocardiograma','20261207',N'Revisión realizada durante el control',N'Realizado')
+) AS s(dni_paciente,fecha,hora,tipo,fecha_examen,resultado,estado)
+JOIN dbo.Persona per ON per.dni=s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id=per.id
+JOIN dbo.Cita c ON c.id_paciente=pac.id AND c.fecha=CONVERT(DATE,s.fecha,112)
+    AND c.hora=CONVERT(TIME(0),s.hora)
+JOIN dbo.ConsultaClinica cc ON cc.id_cita=c.idCita
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.ExamenClinico ec
+    WHERE ec.id_consulta=cc.id_consulta AND ec.tipo=s.tipo
+);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Pago (id_paciente, id_cita, monto, metodo, estado, fecha, numero_comprobante, fecha_registro)
+SELECT pac.id, c.idCita, CONVERT(DECIMAL(12,2), s.monto), s.metodo, s.estado,
+       CONVERT(DATE, s.fecha_pago, 112), s.comprobante,
+       CONVERT(DATETIME2(0), s.fecha_registro, 126)
+FROM (VALUES
+ ('99992606','20261201','08:45', 90.00,N'Yape',          N'Pagado',   '20261201',N'DEMO-DIC26-001','2026-12-01T09:20:00'),
+ ('99992607','20261202','11:00',140.00,N'Tarjeta',       N'Pagado',   '20261202',N'DEMO-DIC26-002','2026-12-02T11:40:00'),
+ ('99992608','20261203','10:30',110.00,N'Efectivo',      N'Pagado',   '20261203',N'DEMO-DIC26-003','2026-12-03T11:00:00'),
+ ('99992609','20261204','15:00', 85.00,N'Plin',          N'Pagado',   '20261204',N'DEMO-DIC26-004','2026-12-04T15:35:00'),
+ ('99992610','20261207','09:15',160.00,N'Transferencia', N'Pagado',   '20261207',N'DEMO-DIC26-005','2026-12-07T10:00:00'),
+ ('99992601','20261208','08:45', 95.00,N'Yape',          N'Pagado',   '20261208',N'DEMO-DIC26-006','2026-12-08T09:20:00'),
+ ('99992602','20261211','10:15', 80.00,N'Yape',          N'Pagado',   '20261208',N'DEMO-DIC26-007','2026-12-08T12:10:00'),
+ ('99992602','20261210','17:00',115.00,N'Tarjeta',       N'Pendiente','20261208',NULL,             '2026-12-08T12:25:00'),
+ ('99992605','20261208','11:30',125.00,N'Transferencia', N'Observado','20261208',N'OBS-DIC26-009', '2026-12-08T12:00:00'),
+ ('99992607','20261215','13:30', 90.00,N'Efectivo',      N'Anulado',  '20261208',NULL,             '2026-12-08T14:30:00')
+) AS s(dni_paciente,fecha_cita,hora_cita,monto,metodo,estado,fecha_pago,comprobante,fecha_registro)
+JOIN dbo.Persona per ON per.dni=s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id=per.id
+JOIN dbo.Cita c ON c.id_paciente=pac.id AND c.fecha=CONVERT(DATE,s.fecha_cita,112)
+    AND c.hora=CONVERT(TIME(0),s.hora_cita)
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.Pago p
+    WHERE (s.comprobante IS NOT NULL AND p.numero_comprobante=s.comprobante)
+       OR (p.id_cita=c.idCita AND p.monto=CONVERT(DECIMAL(12,2),s.monto)
+           AND p.metodo=s.metodo AND p.estado=s.estado)
+);
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+SELECT N'Pacientes' AS entidad, COUNT(*) AS total FROM dbo.Paciente
+UNION ALL SELECT N'Médicos', COUNT(*) FROM dbo.Medico
+UNION ALL SELECT N'Citas', COUNT(*) FROM dbo.Cita
+UNION ALL SELECT N'Historias clínicas', COUNT(*) FROM dbo.HistoriaClinica
+UNION ALL SELECT N'Consultas clínicas', COUNT(*) FROM dbo.ConsultaClinica
+UNION ALL SELECT N'Pagos', COUNT(*) FROM dbo.Pago;
+SELECT estado, COUNT(*) AS cantidad, SUM(monto) AS total_montos
+FROM dbo.Pago WHERE fecha >= '20261201' AND fecha < '20270101'
+GROUP BY estado ORDER BY estado;
+SELECT estado, COUNT(*) AS cantidad
+FROM dbo.Cita WHERE fecha >= '20261201' AND fecha < '20270101'
+GROUP BY estado ORDER BY estado;
+SELECT * FROM dbo.vw_IngresosMensuales WHERE anio = 2026 AND mes = 12;
+SELECT * FROM dbo.vw_Dashboard;
+GO

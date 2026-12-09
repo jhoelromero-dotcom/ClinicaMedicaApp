@@ -7,25 +7,16 @@ import com.medicaapp.vista.componentes.ClinicUI;
 
 import javax.swing.*;
 import java.awt.*;
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.TimeZone;
 
 public class ClinicaDashboard extends JFrame {
-    private static final Set<String> PAGINAS = Set.of(
-            "Dashboard", "Pacientes", "Citas", "Historia clínica", "Médicos",
-            "Pagos", "Reportes", "Configuración");
+    private final Map<String, Runnable> alAbrir = new HashMap<>();
     private final CardLayout vistasLayout = new CardLayout();
     private final JPanel vistas = new JPanel(vistasLayout);
     private final BarraLateralClinica barraLateral;
     private final BarraSuperiorClinica barraSuperior;
-    private final PanelDashboard dashboardPage;
-    private final PanelPacientes pacientesPanel;
-    private final CitasPanel citasPanel;
-    private final HistoriaClinicaPanel historiaPanel;
-    private final MedicosPanel medicosPanel;
-    private final PagosPanel pagosPanel;
-    private final ReportesPanel reportesPanel;
-    private final ConfiguracionPanel configuracionPanel;
 
     public ClinicaDashboard() {
         super("Clínica MedicaApp - Panel principal");
@@ -42,34 +33,44 @@ public class ClinicaDashboard extends JFrame {
         barraSuperior = new BarraSuperiorClinica(this,this::abrirPagina);
         panelCentral.add(barraSuperior,BorderLayout.NORTH);
         vistas.setOpaque(false);
-        pacientesPanel=new PanelPacientes();
-        citasPanel=new CitasPanel(pacientesPanel::obtenerPacientes);
-        dashboardPage=new PanelDashboard(fecha -> {
-            abrirPagina("Citas");
-            citasPanel.mostrarFecha(fecha);
-        });
-        historiaPanel=new HistoriaClinicaPanel(pacientesPanel::obtenerPacientes);
-        citasPanel.setAbrirHistoria(nombre -> {
-            abrirPagina("Historia clínica");
-            historiaPanel.seleccionarPacientePorNombre(nombre);
-        });
-        medicosPanel=new MedicosPanel();
-        pagosPanel=new PagosPanel();
-        reportesPanel=new ReportesPanel();
-        configuracionPanel=new ConfiguracionPanel();
-        vistas.add(dashboardPage,"Dashboard");
-        vistas.add(pacientesPanel,"Pacientes");
-        vistas.add(citasPanel,"Citas");
-        vistas.add(historiaPanel,"Historia clínica");
-        vistas.add(medicosPanel,"Médicos");
-        vistas.add(pagosPanel,"Pagos");
-        vistas.add(reportesPanel,"Reportes");
-        vistas.add(configuracionPanel,"Configuración");
+        configurarPaginas();
         panelCentral.add(vistas,BorderLayout.CENTER);
         add(panelCentral,BorderLayout.CENTER);
         actualizarMarca();
         if(ClinicStore.get().warning()!=null) SwingUtilities.invokeLater(()->JOptionPane.showMessageDialog(
                 this,ClinicStore.get().warning(),"Almacenamiento local",JOptionPane.WARNING_MESSAGE));
+    }
+
+    private void configurarPaginas() {
+        PanelPacientes pacientes = new PanelPacientes();
+        CitasPanel citas = new CitasPanel(pacientes::obtenerPacientes);
+        PanelDashboard dashboard = new PanelDashboard(fecha -> {
+            abrirPagina(PaginaClinica.CITAS.titulo());
+            citas.mostrarFecha(fecha);
+        });
+        HistoriaClinicaPanel historia = new HistoriaClinicaPanel(pacientes::obtenerPacientes);
+        citas.setAbrirHistoria(nombre -> {
+            abrirPagina(PaginaClinica.HISTORIA.titulo());
+            historia.seleccionarPacientePorNombre(nombre);
+        });
+        MedicosPanel medicos = new MedicosPanel();
+        PagosPanel pagos = new PagosPanel();
+        ReportesPanel reportes = new ReportesPanel();
+        ConfiguracionPanel configuracion = new ConfiguracionPanel();
+
+        registrar(PaginaClinica.DASHBOARD, dashboard, dashboard::refrescar);
+        registrar(PaginaClinica.PACIENTES, pacientes, pacientes::refrescar);
+        registrar(PaginaClinica.CITAS, citas, citas::refrescar);
+        registrar(PaginaClinica.HISTORIA, historia, historia::actualizarPacientes);
+        registrar(PaginaClinica.MEDICOS, medicos, medicos::refrescar);
+        registrar(PaginaClinica.PAGOS, pagos, pagos::refrescar);
+        registrar(PaginaClinica.REPORTES, reportes, reportes::refrescar);
+        registrar(PaginaClinica.CONFIGURACION, configuracion, configuracion::recargar);
+    }
+
+    private void registrar(PaginaClinica pagina, JPanel panel, Runnable refrescar) {
+        vistas.add(panel, pagina.titulo());
+        alAbrir.put(pagina.titulo(), refrescar);
     }
 
     public void actualizarMarca() {
@@ -80,21 +81,13 @@ public class ClinicaDashboard extends JFrame {
     }
 
     public void abrirPagina(String pagina) {
-        if(!PAGINAS.contains(pagina))return;
+        Runnable refrescar = alAbrir.get(pagina);
+        if (refrescar == null) return;
         barraLateral.seleccionar(pagina);
-        switch (pagina) {
-            case "Dashboard" -> dashboardPage.refrescar();
-            case "Pacientes" -> pacientesPanel.refrescar();
-            case "Citas" -> citasPanel.refrescar();
-            case "Historia clínica" -> historiaPanel.actualizarPacientes();
-            case "Médicos" -> medicosPanel.refrescar();
-            case "Pagos" -> pagosPanel.refrescar();
-            case "Reportes" -> reportesPanel.refrescar();
-            case "Configuración" -> configuracionPanel.recargar();
-            default -> { }
-        }
-        vistasLayout.show(vistas,pagina);
-        setTitle(ClinicStore.get().get("nombre")+" - "+(pagina.equals("Dashboard")?"Panel principal":pagina));
+        refrescar.run();
+        vistasLayout.show(vistas, pagina);
+        String titulo = PaginaClinica.DASHBOARD.titulo().equals(pagina) ? "Panel principal" : pagina;
+        setTitle(ClinicStore.get().get("nombre") + " - " + titulo);
     }
 
     public static void main(String[] args) {

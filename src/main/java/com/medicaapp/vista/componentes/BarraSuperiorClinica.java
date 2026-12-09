@@ -1,6 +1,7 @@
 package com.medicaapp.vista.componentes;
 
 import com.medicaapp.persistencia.ClinicStore;
+import com.medicaapp.vista.PaginaClinica;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -48,7 +49,7 @@ public final class BarraSuperiorClinica extends JPanel {
             Object[] options={"Configuración","Acerca del sistema","Cerrar"};
             int option=JOptionPane.showOptionDialog(ventana,"Clínica MedicaApp · Escritorio Java Swing",
                     "Cuenta local",JOptionPane.DEFAULT_OPTION,JOptionPane.INFORMATION_MESSAGE,null,options,options[1]);
-            if(option==0)navegar.accept("Configuración");
+            if(option==0)navegar.accept(PaginaClinica.CONFIGURACION.titulo());
             else if(option==1)JOptionPane.showMessageDialog(ventana,
                     "Datos en "+(ClinicStore.get().isSqlServer()?"SQL Server (bd_clinica)":"modo local de prueba")+
                     ".\nEsta versión académica no incluye autenticación ni integración tributaria.\nLa actividad se registra solo en un archivo local (no es una auditoría legal).",

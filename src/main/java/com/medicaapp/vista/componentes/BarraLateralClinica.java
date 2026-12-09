@@ -1,5 +1,6 @@
 package com.medicaapp.vista.componentes;
 
+import com.medicaapp.vista.PaginaClinica;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -30,11 +31,8 @@ public final class BarraLateralClinica extends JPanel {
         text.add(ClinicUI.text("Gestión Clínica Online",10,false,ClinicUI.BLUE));
         brand.add(text);
         top.add(brand);top.add(Box.createVerticalStrut(24));
-        String[][] menu={{"Dashboard","grid"},{"Pacientes","people"},{"Citas","calendar"},
-                {"Historia clínica","clipboard"},{"Médicos","doctor"},{"Pagos","card"},
-                {"Reportes","chart"},{"Configuración","settings"}};
-        for (int i=0;i<menu.length;i++) {
-            BotonNavegacion b = new BotonNavegacion(menu[i][0],menu[i][1],i==0);
+        for (PaginaClinica pagina : PaginaClinica.values()) {
+            BotonNavegacion b = new BotonNavegacion(pagina.titulo(), pagina.icono(), pagina == PaginaClinica.DASHBOARD);
             b.setAlignmentX(Component.LEFT_ALIGNMENT);
             b.addActionListener(e->abrirPagina.accept(b.getText()));
             navegacion.add(b);top.add(b);top.add(Box.createVerticalStrut(4));

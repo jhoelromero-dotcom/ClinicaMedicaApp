@@ -10,6 +10,10 @@ public enum EstadoCita {
     EstadoCita(String etiqueta) { this.etiqueta = etiqueta; }
     public String etiqueta() { return etiqueta; }
 
+    public static boolean esPendiente(String estado) {
+        return PENDIENTE.etiqueta.equals(estado) || EN_ESPERA.etiqueta.equals(estado);
+    }
+
     public static boolean esValido(String estado) {
         return Arrays.stream(values()).anyMatch(v -> v.etiqueta.equals(estado));
     }
