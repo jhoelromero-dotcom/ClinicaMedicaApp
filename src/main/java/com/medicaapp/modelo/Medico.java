@@ -8,6 +8,9 @@ import java.util.List;
 /** Médico registrado: CMP único, especialidad, turno y estado. */
 public class Medico extends Persona {
     private static final long serialVersionUID = 1L;
+    public static final List<String> TURNOS = List.of("Mañana", "Tarde", "Completo");
+    public static final List<String> ESTADOS = List.of("Activo", "En descanso", "Inactivo");
+
     private String cmp, nombre, especialidad, turno, estado;
     public Medico(String cmp, String nombre, String especialidad, String turno, String estado) {
         actualizar(cmp,nombre,especialidad,turno,estado);

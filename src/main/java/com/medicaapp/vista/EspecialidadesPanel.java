@@ -9,18 +9,14 @@ import com.medicaapp.vista.especialidades.FormEspecialidadPanel;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 public final class EspecialidadesPanel extends JPanel {
     private static final Color AZUL = ClinicUI.NAVY;
@@ -267,11 +263,6 @@ public final class EspecialidadesPanel extends JPanel {
         });
         contador.setText("Mostrando " + tabla.getRowCount() + " de " + especialidades.size());
         aplicarEstiloChips();
-    }
-
-    private static String normalizar(String text) {
-        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "");
     }
 
     private Especialidad porId(int id) {

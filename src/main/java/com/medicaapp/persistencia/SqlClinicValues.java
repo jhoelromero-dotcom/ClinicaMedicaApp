@@ -1,5 +1,6 @@
 package com.medicaapp.persistencia;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.modelo.Cita;
 import com.medicaapp.modelo.Medico;
 import com.medicaapp.modelo.Paciente;
@@ -7,8 +8,6 @@ import com.medicaapp.modelo.Pago;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -26,7 +25,7 @@ final class SqlClinicValues {
     }
     static LocalDate parseVisit(String value) {
         if(value==null||value.isBlank()||value.equals("—"))return null;
-        try{return LocalDate.parse(value.trim(),DateTimeFormatter.ofPattern("dd MMM yyyy",new Locale("es","PE")));}
+        try{return LocalDate.parse(value.trim(),FormatosFecha.ULTIMA_VISITA);}
         catch(Exception ignored){return null;}
     }
     static String syntheticDni(Medico medico) {

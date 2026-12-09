@@ -12,19 +12,6 @@ public final class DashboardDAO {
     public DashboardDAO() { this(ClinicStore.get()); }
     public DashboardDAO(ClinicStore store) { this.store = Objects.requireNonNull(store); }
 
-    private static Map<String,String> construirMapaSexo(List<Paciente> pacientes) {
-        Map<String,String> sexos = new HashMap<>();
-        for (Paciente p : pacientes) {
-            if (p == null || p.getNombre() == null) continue;
-            String nombre = p.getNombre().trim();
-            String raw = p.getSexo() == null ? "?" : p.getSexo().trim().toUpperCase(Locale.ROOT);
-            String sexo = raw.equals("F") || raw.equals("FEMENINO") ? "F" :
-                    raw.equals("M") || raw.equals("MASCULINO") ? "M" : "?";
-            sexos.merge(nombre, sexo, (a,b) -> a.equals(b) ? a : "?");
-        }
-        return sexos;
-    }
-
     /** Recuento de todas las citas registradas por día, incluyendo canceladas. */
     public Map<LocalDate,Long> citasPorDia() {
         Map<LocalDate,Long> result = new HashMap<>();
@@ -58,6 +45,6 @@ public final class DashboardDAO {
         }
         return new DashboardResumen(store.pacientes().size(), citasHoy, medicosActivos, ingresos,
                 confirmadas, nuevos, store.historias().size(), proximas, actividad, dias,
-                construirMapaSexo(store.pacientes()));
+                SexoPaciente.porNombre(store.pacientes()));
     }
 }

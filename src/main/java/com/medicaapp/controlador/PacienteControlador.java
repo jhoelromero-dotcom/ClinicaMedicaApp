@@ -4,7 +4,7 @@ import com.medicaapp.dto.DatosFormularios.DatosPaciente;
 
 import com.medicaapp.dao.PacienteDAO;
 import com.medicaapp.modelo.Paciente;
-import java.text.Normalizer;
+import com.medicaapp.util.TextoBusqueda;
 import java.util.*;
 import java.util.regex.Pattern;
 
@@ -20,7 +20,7 @@ public final class PacienteControlador {
     public String validar(DatosPaciente d, Paciente original) {
         String name = d.nombre().trim();
         String dni = d.dni().trim();
-        String tel = d.telefono().replaceAll("[\\s-]", "");
+        String tel = d.telefonoSinSeparadores();
         int age;
         try { age = Integer.parseInt(d.edad().trim()); }
         catch (NumberFormatException exception) { return "La edad debe ser un número entero."; }
@@ -45,8 +45,8 @@ public final class PacienteControlador {
     public void eliminar(Paciente p) { dao.eliminar(p); }
 
     public boolean coincide(Paciente p, String consulta, String filtro) {
-        String todo = normalizar(p.getNombre()+" "+p.getId()+" "+p.getDni()+" "+p.getTelefono());
-        boolean buscar = consulta.isBlank() || todo.contains(normalizar(consulta.trim()));
+        String todo = TextoBusqueda.normalizar(p.getNombre()+" "+p.getId()+" "+p.getDni()+" "+p.getTelefono());
+        boolean buscar = consulta.isBlank() || todo.contains(TextoBusqueda.normalizar(consulta.trim()));
         boolean estado = switch (filtro) {
             case "Activos" -> p.getEstado().equals("Activo");
             case "Nuevos" -> p.getEstado().equals("Nuevo");
@@ -54,8 +54,5 @@ public final class PacienteControlador {
             default -> true;
         };
         return buscar && estado;
-    }
-    private String normalizar(String s) {
-        return Normalizer.normalize(s.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}","");
     }
 }

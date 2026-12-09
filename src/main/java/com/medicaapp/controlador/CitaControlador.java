@@ -1,5 +1,6 @@
 package com.medicaapp.controlador;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.dto.DatosFormularios.DatosCita;
 
 import com.medicaapp.dao.CitaDAO;
@@ -7,14 +8,11 @@ import com.medicaapp.modelo.*;
 import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.servicio.DisponibilidadCitas;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.Supplier;
 
 public final class CitaControlador {
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
-            .withResolverStyle(ResolverStyle.STRICT);
     private final CitaDAO dao;
     private final Supplier<List<Paciente>> pacientes;
     private final ClinicStore store;
@@ -43,7 +41,9 @@ public final class CitaControlador {
     }
     public long citasHoy() { return listar().stream().filter(c -> c.getFecha().equals(LocalDate.now())).count(); }
     public long contarEstado(String estado) { return listar().stream().filter(c -> c.getEstado().equals(estado)).count(); }
-    public long pendientes() { return contarEstado("Pendiente")+contarEstado("En espera"); }
+    public long pendientes() {
+        return listar().stream().filter(c -> EstadoCita.esPendiente(c.getEstado())).count();
+    }
     public List<Cita> semana(LocalDate lunes) {
         List<Cita> result=new ArrayList<>();
         for (Cita c: listar()) if (!c.getFecha().isBefore(lunes) && c.getFecha().isBefore(lunes.plusDays(7))) result.add(c);
@@ -66,43 +66,50 @@ public final class CitaControlador {
         long personas = pacientes().stream().filter(p -> p.getNombre().equals(d.paciente())).count();
         if (personas==0) return "El paciente no existe. Regístralo primero.";
         if (personas>1) return "Hay pacientes con el mismo nombre. Corrige la duplicidad antes de agendar.";
-        long doctores = medicos().stream().filter(m -> m.getNombre().equals(d.medico())).count();
-        if(doctores==0) return "El médico no existe. Regístralo primero.";
-        if(doctores>1) return "Hay médicos homónimos. Corrige la duplicidad antes de agendar.";
-        Medico medico=medicos().stream().filter(m->m.getNombre().equals(d.medico())).findFirst().orElseThrow();
-        if(original==null && !medico.getEstado().equals("Activo")) return "Solo puedes agendar con médicos activos.";
-        if(original!=null && !original.getMedico().equals(d.medico()) && !medico.getEstado().equals("Activo"))
-            return "El nuevo médico no está activo.";
-        LocalDate fecha; LocalTime hora; LocalTime ini, fin; int duration;
+        List<Medico> coincidencias = medicos().stream().filter(m -> m.getNombre().equals(d.medico())).limit(2).toList();
+        if (coincidencias.isEmpty()) return "El médico no existe. Regístralo primero.";
+        if (coincidencias.size() > 1) return "Hay médicos homónimos. Corrige la duplicidad antes de agendar.";
+        Medico medico = coincidencias.getFirst();
+        if (!"Activo".equals(medico.getEstado())) {
+            if (original == null) return "Solo puedes agendar con médicos activos.";
+            if (!original.getMedico().equals(d.medico())) return "El nuevo médico no está activo.";
+        }
+        return validarHorario(d, medico, original);
+    }
+
+    private String validarHorario(DatosCita datos, Medico medico, Cita original) {
+        LocalDate fecha;
+        LocalTime hora, apertura, cierre;
+        int minutos;
         try {
-            fecha=LocalDate.parse(d.fecha().trim(),FECHA);
-            hora=LocalTime.parse(d.hora());
-            ini=LocalTime.parse(inicio()); fin=LocalTime.parse(fin()); duration=duracion();
-        } catch (RuntimeException ex) { return "Fecha u hora incorrecta (dd/MM/aaaa, HH:mm)."; }
-        if(duration<=0) return "La duración de citas configurada no es válida.";
-        boolean horarioSinCambios = original != null && original.getFecha().equals(fecha) &&
-                original.getHora().equals(hora) && original.getMedico().equals(d.medico());
-        if(!horarioSinCambios && !d.estado().equals("Cancelada")) {
-            if(hora.isBefore(ini)||hora.plusMinutes(duration).isAfter(fin))
+            fecha = LocalDate.parse(datos.fecha().trim(), FormatosFecha.FORMULARIO);
+            hora = LocalTime.parse(datos.hora());
+            apertura = LocalTime.parse(inicio());
+            cierre = LocalTime.parse(fin());
+            minutos = duracion();
+        } catch (RuntimeException ex) {
+            return "Fecha u hora incorrecta (dd/MM/aaaa, HH:mm).";
+        }
+        if (minutos <= 0) return "La duración de citas configurada no es válida.";
+        if ("Cancelada".equals(datos.estado())) return null;
+
+        boolean conservaHorario = original != null && original.getFecha().equals(fecha)
+                && original.getHora().equals(hora) && original.getMedico().equals(datos.medico());
+        if (!conservaHorario) {
+            if (hora.isBefore(apertura) || Duration.between(hora, cierre).compareTo(Duration.ofMinutes(minutos)) < 0)
                 return "La cita excede el horario de atención configurado.";
-            if(!DisponibilidadCitas.enTurno(medico,hora,duration,ini,fin))
+            if (!DisponibilidadCitas.enTurno(medico, hora, minutos, apertura, cierre))
                 return "El horario está fuera del turno del médico (mañana hasta 13:00, tarde desde 13:00).";
-            if(LocalDateTime.of(fecha,hora).isBefore(LocalDateTime.now()))
+            if (LocalDateTime.of(fecha, hora).isBefore(LocalDateTime.now()))
                 return "No puedes registrar o reprogramar citas en una fecha u hora pasada.";
         }
-        if(!d.estado().equals("Cancelada")) for (Cita c : listar()) {
-            if(c == original || c.getEstado().equals("Cancelada") || !c.getFecha().equals(fecha)) continue;
-            boolean coincide = hora.isBefore(c.getHora().plusMinutes(duration)) &&
-                    c.getHora().isBefore(hora.plusMinutes(duration));
-            if(coincide && c.getMedico().equals(d.medico())) return "El médico ya tiene una cita en ese horario.";
-            if(coincide && c.getPaciente().equals(d.paciente())) return "El paciente ya tiene otra cita en ese horario.";
-        }
-        return null;
+        return DisponibilidadCitas.conflicto(datos.medico(), datos.paciente(), fecha, hora, minutos, listar(), original);
     }
+
     public Cita guardar(DatosCita d, Cita original) {
         String msg = validar(d, original);
         if(msg!=null) throw new IllegalArgumentException(msg);
-        LocalDate fecha=LocalDate.parse(d.fecha().trim(),FECHA);
+        LocalDate fecha=LocalDate.parse(d.fecha().trim(),FormatosFecha.FORMULARIO);
         LocalTime hora=LocalTime.parse(d.hora());
         return original==null ? dao.insertar(d.paciente(),d.medico(),d.especialidad(),fecha,hora,d.estado())
                 :dao.actualizar(original,d.paciente(),d.medico(),d.especialidad(),fecha,hora,d.estado());
@@ -112,7 +119,7 @@ public final class CitaControlador {
             throw new IllegalArgumentException("Estado no permitido.");
         if(!estado.equals("Cancelada") && !c.getEstado().equals(estado)) {
             String error = validar(new DatosCita(c.getPaciente(),c.getMedico(),c.getEspecialidad(),
-                    c.getFecha().format(FECHA),c.getHora().toString(),estado),c);
+                    c.getFecha().format(FormatosFecha.FORMULARIO),c.getHora().toString(),estado),c);
             if(error!=null) throw new IllegalArgumentException(error);
         }
         dao.cambiarEstado(c,estado);

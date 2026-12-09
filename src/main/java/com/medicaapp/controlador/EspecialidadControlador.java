@@ -3,9 +3,8 @@ package com.medicaapp.controlador;
 import com.medicaapp.dao.EspecialidadDAO;
 import com.medicaapp.modelo.Especialidad;
 
-import java.text.Normalizer;
+import com.medicaapp.util.TextoBusqueda;
 import java.util.List;
-import java.util.Locale;
 
 public final class EspecialidadControlador {
     private final EspecialidadDAO dao = new EspecialidadDAO();
@@ -20,15 +19,13 @@ public final class EspecialidadControlador {
         String d=descripcion.trim();
         if(n.length()<3 || n.length()>100) throw new IllegalArgumentException("El nombre debe tener entre 3 y 100 caracteres.");
         if(d.length()>255) throw new IllegalArgumentException("La descripción no puede exceder 255 caracteres.");
+        String nombreNormalizado = TextoBusqueda.normalizar(n);
         for(Especialidad e:dao.listar()) {
-            if((original==null || original.id()!=e.id()) && normal(e.nombre()).equals(normal(n)))
+            if((original==null || original.id()!=e.id()) && TextoBusqueda.normalizar(e.nombre().trim()).equals(nombreNormalizado))
                 throw new IllegalArgumentException("Ya existe una especialidad con ese nombre.");
         }
         return original==null ? dao.insertar(n,d) : dao.actualizar(original,n,d);
     }
     public Especialidad cambiarEstado(Especialidad e){ return dao.cambiarEstado(e,!e.activa()); }
     public void eliminar(Especialidad e){dao.eliminar(e);}
-    private static String normal(String s) {
-        return Normalizer.normalize(s.toLowerCase(Locale.ROOT).trim(),Normalizer.Form.NFD).replaceAll("\\p{M}","");
-    }
 }

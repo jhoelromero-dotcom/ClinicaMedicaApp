@@ -1,5 +1,6 @@
 package com.medicaapp.vista;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.dto.DatosFormularios.DatosPago;
 import com.medicaapp.modelo.*;
 import com.medicaapp.vista.componentes.ClinicUI;
@@ -14,8 +15,8 @@ public final class FormPago extends ClinicUI.Card {
     private final JComboBox<CitaOpcion> cita=new JComboBox<>();
     private final JTextField monto=ClinicUI.input("");
     private final JTextField fecha=ClinicUI.input("");
-    private final JComboBox<String> metodo=new JComboBox<>(new String[]{"Efectivo","Yape","Plin","Tarjeta","Transferencia"});
-    private final JComboBox<String> estado=new JComboBox<>(new String[]{"Pendiente","Pagado","Observado","Anulado"});
+    private final JComboBox<String> metodo=new JComboBox<>(Pago.METODOS.toArray(String[]::new));
+    private final JComboBox<String> estado=new JComboBox<>(Pago.ESTADOS.toArray(String[]::new));
     private final JButton guardar=ClinicUI.button("Guardar",true);
     private final JButton cancelar=ClinicUI.button("Cancelar",false);
     private final JLabel error=ClinicUI.text(" ",11,false,new Color(178,49,49));
@@ -56,7 +57,7 @@ public final class FormPago extends ClinicUI.Card {
         if(original!=null)for(int i=0;i<paciente.getItemCount();i++)if(paciente.getItemAt(i).id().equals(original.getPacienteId()))paciente.setSelectedIndex(i);
         actualizarCitas(original==null?0:original.getCitaId());
         monto.setText(original==null?tarifa:original.getMonto().toPlainString());
-        fecha.setText((original==null?LocalDate.now():original.getFecha()).format(com.medicaapp.controlador.PagoControlador.FECHA));
+        fecha.setText((original==null?LocalDate.now():original.getFecha()).format(FormatosFecha.FORMULARIO));
         metodo.setSelectedItem(original==null?"Efectivo":original.getMetodo());
         estado.setSelectedItem(original==null?"Pendiente":original.getEstado());
         error.setText(" ");

@@ -1,12 +1,13 @@
 package com.medicaapp.dao;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.modelo.Cita;
+import com.medicaapp.modelo.EstadoCita;
 import com.medicaapp.modelo.Paciente;
 import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.servicio.HistorialActividad;
 import com.medicaapp.dto.DatosFormularios.DatosPaciente;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 public class PacienteDAO {
@@ -23,7 +24,7 @@ public class PacienteDAO {
         return listar().stream().anyMatch(p -> p != excluir && p.getDni().equals(dni));
     }
     public long pacientesConCitaPendiente() {
-        return store.citas().stream().filter(c -> c.getEstado().equals("Pendiente") || c.getEstado().equals("En espera"))
+        return store.citas().stream().filter(c -> EstadoCita.esPendiente(c.getEstado()))
                 .map(Cita::getPaciente).distinct().count();
     }
     public boolean tieneCitas(Paciente p) {
@@ -35,8 +36,8 @@ public class PacienteDAO {
 
     public Paciente insertar(DatosPaciente d) {
         Paciente nuevo = new Paciente("P-" + store.nextPacienteId(), d.nombre().trim(),
-                Integer.parseInt(d.edad().trim()), d.sexo(), d.telefono().replaceAll("[\\s-]", ""),
-                LocalDate.now().format(DateTimeFormatter.ofPattern("dd MMM yyyy", new Locale("es", "PE"))),
+                Integer.parseInt(d.edad().trim()), d.sexo(), d.telefonoSinSeparadores(),
+                LocalDate.now().format(FormatosFecha.ULTIMA_VISITA),
                 d.seguro(), d.estado(), d.dni().trim(), d.correo().trim());
         listar().add(nuevo);
         try { store.save(); HistorialActividad.registrar("Pacientes","Crear",nuevo.getId()); return nuevo; }
@@ -54,7 +55,7 @@ public class PacienteDAO {
             for (Cita c : store.citas()) if (c.getPaciente().equals(name)) citasAfectadas.add(c);
         }
         actual.actualizar(d.nombre().trim(), Integer.parseInt(d.edad().trim()), d.sexo(),
-                d.telefono().replaceAll("[\\s-]", ""), d.seguro(), d.estado(),
+                d.telefonoSinSeparadores(), d.seguro(), d.estado(),
                 d.dni().trim(), d.correo().trim());
         for (Cita c : citasAfectadas) c.actualizar(actual.getNombre(), c.getMedico(), c.getEspecialidad(), c.getFecha(), c.getHora(), c.getEstado());
         try { store.save(); HistorialActividad.registrar("Pacientes","Actualizar",actual.getId()); return actual; }

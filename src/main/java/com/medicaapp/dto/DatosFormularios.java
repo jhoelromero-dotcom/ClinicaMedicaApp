@@ -5,7 +5,11 @@ public final class DatosFormularios {
 
     public record DatosPaciente(String nombre, String dni, String edad,
                             String sexo, String telefono, String correo,
-                            String seguro, String estado) { }
+                            String seguro, String estado) {
+        public String telefonoSinSeparadores() {
+            return telefono.replaceAll("[\\s-]", "");
+        }
+    }
 
     public record DatosMedico(String cmp, String nombre, String especialidad, String turno, String estado) { }
 

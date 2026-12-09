@@ -21,8 +21,8 @@ public final class FormMedico extends JPanel {
         for(Especialidad e:new EspecialidadDAO().listar()) if(e.activa()) nombres.add(e.nombre());
         if(original!=null) nombres.add(original.getEspecialidad());
         especialidad = new JComboBox<>(nombres.toArray(String[]::new));
-        turno = new JComboBox<>(new String[]{"Mañana", "Tarde", "Completo"});
-        estado = new JComboBox<>(new String[]{"Activo", "En descanso", "Inactivo"});
+        turno = new JComboBox<>(Medico.TURNOS.toArray(String[]::new));
+        estado = new JComboBox<>(Medico.ESTADOS.toArray(String[]::new));
         if (original != null) {
             especialidad.setSelectedItem(original.getEspecialidad());
             turno.setSelectedItem(original.getTurno());

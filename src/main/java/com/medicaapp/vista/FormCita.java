@@ -1,5 +1,6 @@
 package com.medicaapp.vista;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.controlador.CitaControlador;
 import com.medicaapp.dto.DatosFormularios.DatosCita;
 import com.medicaapp.modelo.*;
@@ -10,15 +11,12 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.*;
-import java.time.format.*;
 import java.util.*;
 
 public final class FormCita extends JPanel {
     private final JComboBox<String> paciente, medico, especialidad, hora, estado;
     private final JTextField fecha;
     private final JLabel disponibilidad = ClinicUI.text("",11,false,ClinicUI.MUTED);
-    private final DateTimeFormatter dateFormat = DateTimeFormatter.ofPattern("dd/MM/uuuu")
-            .withResolverStyle(ResolverStyle.STRICT);
     private final CitaControlador controller;
     private final Cita original;
     private java.util.function.Consumer<LocalDate> onFechaChange = fecha -> { };
@@ -49,7 +47,7 @@ public final class FormCita extends JPanel {
         especialidad = new JComboBox<>(specialties.toArray(String[]::new));
         LocalDate fechaFormulario = original != null ? original.getFecha() :
                 fechaInicial != null ? fechaInicial : LocalDate.now();
-        fecha = ClinicUI.input(fechaFormulario.format(dateFormat));
+        fecha = ClinicUI.input(fechaFormulario.format(FormatosFecha.FORMULARIO));
         fecha.setToolTipText("Fecha de cita en formato dd/MM/aaaa");
         hora = new JComboBox<>();
         hora.setToolTipText("Únicamente horarios libres dentro del turno del médico");
@@ -104,7 +102,7 @@ public final class FormCita extends JPanel {
         // activos, no solo el primero de la lista (que puede trabajar solo de mañana).
         OpcionInicial sugerida = original==null && fechaInicial==null ? buscarPrimeraDisponibilidad() : null;
         if(sugerida!=null) {
-            fecha.setText(sugerida.fecha().format(dateFormat));
+            fecha.setText(sugerida.fecha().format(FormatosFecha.FORMULARIO));
             paciente.setSelectedItem(sugerida.paciente());
             medico.setSelectedItem(sugerida.medico());
         }
@@ -142,14 +140,14 @@ public final class FormCita extends JPanel {
 
     public void setOnFechaChange(java.util.function.Consumer<LocalDate> callback) {
         this.onFechaChange = Objects.requireNonNull(callback);
-        try { callback.accept(LocalDate.parse(fecha.getText().trim(),dateFormat)); }
+        try { callback.accept(LocalDate.parse(fecha.getText().trim(),FormatosFecha.FORMULARIO)); }
         catch(RuntimeException ignored) { }
     }
     private void actualizarHoras() {
         String previa = (String)hora.getSelectedItem();
         hora.removeAllItems();
         LocalDate date;
-        try { date=LocalDate.parse(fecha.getText().trim(),dateFormat); }
+        try { date=LocalDate.parse(fecha.getText().trim(),FormatosFecha.FORMULARIO); }
         catch(RuntimeException ex) {
             disponibilidad.setText("<html><font color='#A44F34'>Introduce una fecha válida (dd/MM/aaaa).</font></html>");
             return;

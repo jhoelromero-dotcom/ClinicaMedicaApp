@@ -1,9 +1,9 @@
 package com.medicaapp.vista;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.modelo.*;
 import com.medicaapp.dao.PagoDAO;
 import com.medicaapp.controlador.PagoControlador;
-import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
 import com.medicaapp.vista.componentes.AvisoVisual;
@@ -13,14 +13,11 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.*;
 import java.awt.*;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.*;
 import java.util.*;
 import java.util.List;
 
 public class PagosPanel extends JPanel {
     private static final Color NAVY=ClinicUI.NAVY, MUTED=ClinicUI.MUTED;
-    private final ClinicStore store=ClinicStore.get();
     private final PagoControlador controlador=new PagoControlador(new PagoDAO());
     private final List<Pago> pagos=controlador.listar();
     private final CardLayout sidebarCards=new CardLayout();
@@ -36,7 +33,6 @@ public class PagosPanel extends JPanel {
     private final JPanel alertas=new JPanel(new BorderLayout());
     private final JPanel proximos=new JPanel(new BorderLayout());
     private JLabel count;
-    private static final DateTimeFormatter DATE=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
 
     public PagosPanel(){
         setOpaque(false);setLayout(new GridBagLayout());setBorder(new EmptyBorder(8,22,12,24));
@@ -105,32 +101,60 @@ public class PagosPanel extends JPanel {
         proximos.setOpaque(false);next.add(proximos);side.add(next,g);
         return side;
     }
-    public void refrescar(){
-        tabla.setRowHeight(Boolean.parseBoolean(store.get("compacto"))?28:34);
-        model.setRowCount(0);
-        for(Pago p:pagos)model.addRow(new Object[]{p.getId(),store.nombrePaciente(p.getPacienteId()),"S/ "+p.getMonto().toPlainString(),p.getMetodo(),p.getEstado(),p.getFecha().format(DATE)});
-        if(count!=null)count.setText(pagos.size()+" movimientos");
-        BigDecimal income=pagos.stream().filter(p->p.getEstado().equals("Pagado")&&p.getFecha().getYear()==LocalDate.now().getYear()&&p.getFecha().getMonth()==LocalDate.now().getMonth())
-                .map(Pago::getMonto).reduce(BigDecimal.ZERO,BigDecimal::add);
-        BigDecimal debt=pagos.stream().filter(p->p.getEstado().equals("Pendiente")).map(Pago::getMonto).reduce(BigDecimal.ZERO,BigDecimal::add);
-        kpis.removeAll();kpis.add(ClinicUI.kpi("S/","Ingresos del mes",money(income),new Color(232,250,241),ClinicUI.GREEN));
-        kpis.add(ClinicUI.kpi("⌛","Pendientes",money(debt),new Color(232,243,255),ClinicUI.BLUE));
-        kpis.add(ClinicUI.kpi("✓","Pagos realizados",""+pagos.stream().filter(p->p.getEstado().equals("Pagado")).count(),new Color(232,250,241),ClinicUI.GREEN));
-        kpis.add(ClinicUI.kpi("↺","Observados",""+pagos.stream().filter(p->p.getEstado().equals("Observado")).count(),new Color(232,243,255),ClinicUI.BLUE));
-        metodos.removeAll();for(String method:new String[]{"Tarjeta","Yape","Plin","Efectivo","Transferencia"}){
-            long count=pagos.stream().filter(p->p.getMetodo().equals(method)).count();int pct=pagos.isEmpty()?0:(int)Math.round(100d*count/pagos.size());
-            metodos.add(ClinicUI.tag(method,pct+"%",new Color(232,243,255)));
-        }
-        long pendientes=pagos.stream().filter(p->p.getEstado().equals("Pendiente")).count();
-        long observados=pagos.stream().filter(p->p.getEstado().equals("Observado")).count();
-        alertas.removeAll();alertas.add(ClinicUI.text("Alertas",13,true,NAVY),BorderLayout.NORTH);
-        alertas.add(ClinicUI.text("<html>• "+pendientes+" pagos pendientes de cobro.<br>• "+observados+" pagos observados por revisar.</html>",12,false,NAVY),BorderLayout.CENTER);
-        proximos.removeAll();proximos.add(ClinicUI.text("Pendientes por cobrar",13,true,NAVY),BorderLayout.NORTH);
-        JPanel rows=new JPanel(new GridLayout(3,1,0,2));rows.setOpaque(false);
-        int n=0;for(Pago p:pagos)if(p.getEstado().equals("Pendiente")&&n++<3)rows.add(ClinicUI.text(store.nombrePaciente(p.getPacienteId())+" · S/ "+money(p.getMonto()),11,false,NAVY));
-        while(rows.getComponentCount()<3)rows.add(ClinicUI.text("—",11,false,MUTED));
-        proximos.add(rows,BorderLayout.CENTER);revalidate();repaint();
+    public void refrescar() {
+        actualizarTabla();
+        ResumenCobros resumen = controlador.resumen();
+        actualizarIndicadores(resumen);
+        actualizarCobrosPendientes(resumen);
+        revalidate();
+        repaint();
     }
+
+    private void actualizarTabla() {
+        tabla.setRowHeight(controlador.modoCompacto() ? 28 : 34);
+        model.setRowCount(0);
+        for (Pago pago : pagos) {
+            model.addRow(new Object[]{pago.getId(), controlador.nombrePaciente(pago.getPacienteId()),
+                    "S/ " + pago.getMonto().toPlainString(), pago.getMetodo(), pago.getEstado(),
+                    pago.getFecha().format(FormatosFecha.FORMULARIO)});
+        }
+        count.setText(pagos.size() + " movimientos");
+    }
+
+    private void actualizarIndicadores(ResumenCobros resumen) {
+        Color verde = new Color(232,250,241);
+        Color azul = new Color(232,243,255);
+        kpis.removeAll();
+        kpis.add(ClinicUI.kpi("S/", "Ingresos del mes", money(resumen.ingresosMes()), verde, ClinicUI.GREEN));
+        kpis.add(ClinicUI.kpi("⌛", "Pendientes", money(resumen.porCobrar()), azul, ClinicUI.BLUE));
+        kpis.add(ClinicUI.kpi("✓", "Pagos realizados", String.valueOf(resumen.pagados()), verde, ClinicUI.GREEN));
+        kpis.add(ClinicUI.kpi("↺", "Observados", String.valueOf(resumen.observados()), azul, ClinicUI.BLUE));
+
+        metodos.removeAll();
+        for (String metodo : List.of("Tarjeta", "Yape", "Plin", "Efectivo", "Transferencia")) {
+            metodos.add(ClinicUI.tag(metodo, resumen.porcentaje(metodo) + "%", azul));
+        }
+    }
+
+    private void actualizarCobrosPendientes(ResumenCobros resumen) {
+        alertas.removeAll();
+        alertas.add(ClinicUI.text("Alertas", 13, true, NAVY), BorderLayout.NORTH);
+        String mensaje = "<html>• " + resumen.pendientes() + " pagos pendientes de cobro.<br>• "
+                + resumen.observados() + " pagos observados por revisar.</html>";
+        alertas.add(ClinicUI.text(mensaje, 12, false, NAVY), BorderLayout.CENTER);
+
+        proximos.removeAll();
+        proximos.add(ClinicUI.text("Pendientes por cobrar", 13, true, NAVY), BorderLayout.NORTH);
+        JPanel filas = new JPanel(new GridLayout(3, 1, 0, 2));
+        filas.setOpaque(false);
+        for (Pago pago : resumen.proximos()) {
+            String nombre = controlador.nombrePaciente(pago.getPacienteId());
+            filas.add(ClinicUI.text(nombre + " · S/ " + money(pago.getMonto()), 11, false, NAVY));
+        }
+        while (filas.getComponentCount() < 3) filas.add(ClinicUI.text("—", 11, false, MUTED));
+        proximos.add(filas, BorderLayout.CENTER);
+    }
+
     private String money(BigDecimal n){return n.stripTrailingZeros().toPlainString();}
     private Pago seleccionado(){
         int row=tabla.getSelectedRow();
@@ -157,7 +181,7 @@ public class PagosPanel extends JPanel {
         String[][] values={{"Paciente",controlador.nombrePaciente(p.getPacienteId())},
             {"Cita",p.getCitaId()==0?"Sin cita relacionada":"#"+p.getCitaId()},
             {"Monto","S/ "+p.getMonto().toPlainString()}, {"Método",p.getMetodo()},
-            {"Estado",p.getEstado()}, {"Fecha",p.getFecha().format(DATE)}};
+            {"Estado",p.getEstado()}, {"Fecha",p.getFecha().format(FormatosFecha.FORMULARIO)}};
         for(int i=0;i<values.length;i++){
             g.gridy=i;
             content.add(ClinicUI.tag(values[i][0],values[i][1],i%2==0?new Color(232,243,255):new Color(234,250,240)),g);

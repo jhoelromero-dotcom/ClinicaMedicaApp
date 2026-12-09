@@ -5,7 +5,7 @@ import com.medicaapp.dto.DatosFormularios.DatosMedico;
 import com.medicaapp.dao.MedicoDAO;
 import com.medicaapp.modelo.Medico;
 import com.medicaapp.persistencia.ClinicStore;
-import java.text.Normalizer;
+import com.medicaapp.util.TextoBusqueda;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -27,8 +27,8 @@ public final class MedicoControlador {
         if (!code.matches("CMP-\\d{5,8}")) return "El CMP debe tener de 5 a 8 dígitos (CMP-12345).";
         if (nombre.length() < 5) return "Escribe el nombre completo del médico.";
         if (d.especialidad() == null || d.especialidad().isBlank()) return "Selecciona la especialidad.";
-        if (!List.of("Mañana", "Tarde", "Completo").contains(d.turno())) return "Selecciona un turno válido.";
-        if (!List.of("Activo", "En descanso", "Inactivo").contains(d.estado())) return "Selecciona un estado válido.";
+        if (!Medico.TURNOS.contains(d.turno())) return "Selecciona un turno válido.";
+        if (!Medico.ESTADOS.contains(d.estado())) return "Selecciona un estado válido.";
         if (dao.duplicado(code, nombre, original)) return "Ya existe un médico con ese CMP o nombre.";
         if (original != null && !original.getNombre().equals(nombre) && dao.tieneCitas(original)) {
             long same = listar().stream().filter(m -> m.getNombre().equals(original.getNombre())).count();
@@ -44,17 +44,14 @@ public final class MedicoControlador {
         return original == null ? dao.insertar(limpio) : dao.actualizar(original, limpio);
     }
     public void cambiarEstado(Medico m, String estado) {
-        if (!List.of("Activo", "En descanso", "Inactivo").contains(estado))
+        if (!Medico.ESTADOS.contains(estado))
             throw new IllegalArgumentException("Estado del médico no permitido.");
         dao.cambiarEstado(m, estado);
     }
     public void eliminar(Medico m) { dao.eliminar(m); }
     public boolean coincide(Medico m, String consulta, String estado) {
-        boolean match = normal(m.getCmp()+" "+m.getNombre()+" "+m.getEspecialidad()).contains(normal(consulta.trim()));
+        boolean match = TextoBusqueda.normalizar(m.getCmp()+" "+m.getNombre()+" "+m.getEspecialidad()).contains(TextoBusqueda.normalizar(consulta.trim()));
         return match && (estado.equals("Todos") || m.getEstado().equalsIgnoreCase(estado));
-    }
-    private String normal(String s) {
-        return Normalizer.normalize(s.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}", "");
     }
     public static String normalizarCmp(String cmp) {
         String s = cmp.trim().toUpperCase(Locale.ROOT);

@@ -1,5 +1,6 @@
 package com.medicaapp.controlador;
 
+import com.medicaapp.util.FormatosFecha;
 import com.medicaapp.dto.DatosFormularios.DatosPago;
 
 import com.medicaapp.dao.PagoDAO;
@@ -8,12 +9,11 @@ import com.medicaapp.persistencia.ClinicStore;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.List;
 
 public final class PagoControlador {
-    public static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter FECHA = FormatosFecha.FORMULARIO;
     private final PagoDAO dao;
     private final ClinicStore store;
     public PagoControlador(PagoDAO dao){this.dao=Objects.requireNonNull(dao);store=ClinicStore.get();}
@@ -21,6 +21,8 @@ public final class PagoControlador {
     public List<Paciente> pacientes(){return store.pacientes();}
     public List<Cita> citas(){return store.citas();}
     public String nombrePaciente(String id){return store.nombrePaciente(id);}
+    public ResumenCobros resumen() { return ResumenCobros.calcular(listar(), java.time.YearMonth.now()); }
+    public boolean modoCompacto() { return Boolean.parseBoolean(store.get("compacto")); }
     public String tarifa(){return store.get("tarifa");}
     public Pago buscar(int id){return dao.buscar(id);}
     public boolean requiereConfirmacion(){return Boolean.parseBoolean(store.get("confirmaciones"));}
@@ -35,8 +37,8 @@ public final class PagoControlador {
             return "El monto debe estar entre S/ 0.01 y S/ 100000 (máximo 2 decimales).";
         try {LocalDate.parse(d.fecha().trim(),FECHA);}
         catch(Exception ex){return "Escribe la fecha válida en formato dd/MM/aaaa.";}
-        if(!List.of("Efectivo","Yape","Plin","Tarjeta","Transferencia").contains(d.metodo()))return "Método de pago inválido.";
-        if(!List.of("Pendiente","Pagado","Observado","Anulado").contains(d.estado()))return "Estado de pago inválido.";
+        if(!Pago.METODOS.contains(d.metodo()))return "Método de pago inválido.";
+        if(!Pago.ESTADOS.contains(d.estado()))return "Estado de pago inválido.";
         if(d.citaId()!=0){
             Cita cita=citas().stream().filter(c->c.getId()==d.citaId()).findFirst().orElse(null);
             if(cita==null)return "La cita relacionada no existe.";
