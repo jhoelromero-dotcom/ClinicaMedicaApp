@@ -8,10 +8,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 
-/**
- * Clase genérica para consultar personas sin duplicar lógica entre
- * Pacientes y Médicos. No modifica la colección original.
- */
 public final class DirectorioPersonas<T extends Persona> {
     private final List<T> elementos;
 

@@ -4,7 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Notificación discreta no bloqueante, sin interrumpir el formulario. */
 public final class AvisoVisual {
     private AvisoVisual() {}
     public static void exito(Component origen, String texto) {

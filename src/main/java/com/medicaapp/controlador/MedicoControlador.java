@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
-/** Reglas de negocio, búsqueda y validaciones de Médicos, sin componentes Swing. */
 public final class MedicoControlador {
     private final MedicoDAO dao;
     public MedicoControlador(MedicoDAO dao) { this.dao = Objects.requireNonNull(dao); }

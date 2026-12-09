@@ -8,7 +8,6 @@ import java.text.Normalizer;
 import java.util.*;
 import java.util.regex.Pattern;
 
-/** Reglas de Pacientes; no crea botones ni contiene consultas SQL. */
 public final class PacienteControlador {
     private final PacienteDAO dao;
     public PacienteControlador(PacienteDAO dao) { this.dao = Objects.requireNonNull(dao); }

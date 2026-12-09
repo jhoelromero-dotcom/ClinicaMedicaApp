@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Operaciones de médicos: comparte transacciones JDBC/local del repositorio existente. */
 public final class MedicoDAO {
     private final ClinicStore store;
     public MedicoDAO() { this(ClinicStore.get()); }

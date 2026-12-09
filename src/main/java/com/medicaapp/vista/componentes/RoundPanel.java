@@ -4,7 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
 
-/** Componente gráfico reutilizable en las pantallas, sin reglas de negocio. */
 public class RoundPanel extends JPanel {
         private final Color fill, stroke;
         private final int radius;

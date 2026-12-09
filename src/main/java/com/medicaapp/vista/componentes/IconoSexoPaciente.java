@@ -7,7 +7,6 @@ import java.util.HashMap;
 import java.util.List;
 import com.medicaapp.modelo.Paciente;
 
-/** Iconos y etiquetas basados exclusivamente en el campo sexo del paciente. */
 public final class IconoSexoPaciente {
     public static final Color FEMENINO = new Color(142, 76, 162);
     public static final Color MASCULINO = new Color(37, 112, 177);

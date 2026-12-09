@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-/** Reglas, validaciones y formato de historia clínica, sin dependencias Swing. */
 public final class HistoriaClinicaControlador {
     private final HistoriaClinicaDAO dao;
     private final Supplier<List<Paciente>> pacientes;

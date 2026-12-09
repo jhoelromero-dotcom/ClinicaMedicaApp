@@ -4,7 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Filtro/pestaña redondeado con estados visibles, sin alterar las acciones Swing. */
 public final class RoundedToggleButton extends JToggleButton {
     private boolean hover;
     public RoundedToggleButton(String text) {

@@ -5,7 +5,6 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.table.TableCellRenderer;
 import java.awt.*;
 
-/** Renderer de estados de pacientes; no consulta ni modifica registros. */
 public final class EstadoPacienteRenderer extends JPanel implements TableCellRenderer {
     private final JLabel estado = new JLabel();
     public EstadoPacienteRenderer() {

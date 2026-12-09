@@ -18,7 +18,6 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 
-/** Pantalla de gestión de médicos. */
 public class MedicosPanel extends JPanel {
     private static final Color NAVY = ClinicUI.NAVY;
     private static final Color MUTED = ClinicUI.MUTED;
@@ -243,7 +242,6 @@ public class MedicosPanel extends JPanel {
         String cmp=String.valueOf(model.getValueAt(table.convertRowIndexToModel(v),0));
         return controller.buscar(cmp);
     }
-    /** La ficha usa el espacio lateral; no se abre una ventana independiente. */
     private void mostrarFicha(Medico m) {
         ClinicUI.Card card=ClinicUI.card();card.setLayout(new BorderLayout(0,12));
         card.setBorder(new EmptyBorder(14,13,13,13));

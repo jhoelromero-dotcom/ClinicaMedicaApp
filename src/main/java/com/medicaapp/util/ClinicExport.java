@@ -8,7 +8,6 @@ import java.nio.charset.*;
 import java.nio.file.*;
 import java.util.*;
 
-/** Exportaciones sin bibliotecas externas. El PDF es un reporte simple de texto. */
 public final class ClinicExport {
     private ClinicExport(){}
     private static Path select(Component parent, String name, String ext){

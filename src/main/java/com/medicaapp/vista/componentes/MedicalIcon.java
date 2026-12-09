@@ -4,7 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
 
-/** Componente gráfico reutilizable en las pantallas, sin reglas de negocio. */
 public class MedicalIcon implements Icon {
     private final String type;
     private final Color color;
@@ -23,7 +22,6 @@ public class MedicalIcon implements Icon {
         g.scale(size / 32.0, size / 32.0);
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // fondo suave para que el icono se vea menos vacío
         Shape bg = new RoundRectangle2D.Double(1.5, 1.5, 29, 29, 9, 9);
         g.setColor(alpha(color, 26));
         g.fill(bg);
@@ -179,14 +177,12 @@ public class MedicalIcon implements Icon {
                 g.drawLine(18,23,21,16);g.drawLine(21,16,26,16);
             }
             case "female" -> {
-                // Símbolo femenino vectorial: círculo con cruz inferior.
                 g.setStroke(new BasicStroke(2.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g.drawOval(9, 5, 14, 14);
                 g.drawLine(16, 19, 16, 27);
                 g.drawLine(12, 23, 20, 23);
             }
             case "male" -> {
-                // Símbolo masculino vectorial: círculo y flecha superior derecha.
                 g.setStroke(new BasicStroke(2.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
                 g.drawOval(7, 12, 14, 14);
                 g.drawLine(19, 14, 26, 7);
@@ -194,12 +190,10 @@ public class MedicalIcon implements Icon {
                 g.drawLine(26, 7, 26, 13);
             }
             case "person" -> {
-                // Icono neutral para sexo no informado o registro ambiguo.
                 g.drawOval(11, 6, 10, 10);
                 g.drawArc(6, 15, 20, 13, 0, 180);
             }
             case "specialty" -> {
-                // Cruz médica para especialidades.
                 g.fillRoundRect(13, 6, 6, 20, 2, 2);
                 g.fillRoundRect(6, 13, 20, 6, 2, 2);
             }

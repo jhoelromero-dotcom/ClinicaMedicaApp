@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
 
-/** Estadística circular reutilizable: dibuja según los pacientes recibidos. */
 public final class DonaPacientesPanel extends JPanel {
     private final Supplier<List<Paciente>> proveedores;
     public DonaPacientesPanel(Supplier<List<Paciente>> proveedores) {

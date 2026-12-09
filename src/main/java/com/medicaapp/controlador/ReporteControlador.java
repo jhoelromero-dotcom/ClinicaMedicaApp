@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
-/** Coordinación de filtros, datos calculados y exportaciones sin componentes Swing. */
 public final class ReporteControlador {
     private final ReporteDAO dao;
     public ReporteControlador() { this(new ReporteDAO()); }

@@ -12,7 +12,6 @@ import java.time.format.ResolverStyle;
 import java.util.*;
 import java.util.List;
 
-/** Validaciones y reglas de pagos, sin componentes gráficos. */
 public final class PagoControlador {
     public static final DateTimeFormatter FECHA=DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private final PagoDAO dao;

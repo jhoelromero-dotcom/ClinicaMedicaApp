@@ -5,11 +5,8 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/** Conexión SQL Server; conserva los parámetros locales proporcionados.
- *  Para despliegues reales, define SQLSERVER_USER y SQLSERVER_PASSWORD
- *  en variables de entorno y no publiques credenciales en GitHub. */
+/** Las credenciales se configuran con SQLSERVER_USER y SQLSERVER_PASSWORD. */
 public final class ConexionBD {
-    // Por defecto respeta exactamente la conexión local existente.
     // Se puede elegir otra BD con -Dclinica.sql.database=nombre o SQLSERVER_DATABASE.
     public static String databaseName() {
         String selected = System.getProperty("clinica.sql.database");
@@ -25,7 +22,6 @@ public final class ConexionBD {
                 + "encrypt=true;trustServerCertificate=true;";
     }
     private static final String USER = System.getenv().getOrDefault("SQLSERVER_USER", "sa");
-    // Contraseña local de referencia; cámbiala antes de subir el proyecto a un repositorio.
     private static final String PASSWORD = System.getenv().getOrDefault("SQLSERVER_PASSWORD", "Admin12345");
 
     private ConexionBD() {}
@@ -41,7 +37,6 @@ public final class ConexionBD {
         return DriverManager.getConnection(url(), USER, PASSWORD);
     }
 
-    /** Mantiene el método getConexion() del código que compartiste. */
     public static Connection getConexion() {
         try {
             return abrir();

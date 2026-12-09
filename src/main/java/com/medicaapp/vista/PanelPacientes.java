@@ -32,8 +32,6 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.regex.Pattern;
 
-/** Pantalla de Pacientes con búsqueda, filtros, alta, edición, detalle y CSV.
- *  Mejora UX: al ver/agregar/editar se reemplaza el resumen lateral por el formulario o detalle. */
 public class PanelPacientes extends JPanel {
     private static final Color NAVY = new Color(22, 34, 63);
     private static final Color MUTED = new Color(108, 120, 142);

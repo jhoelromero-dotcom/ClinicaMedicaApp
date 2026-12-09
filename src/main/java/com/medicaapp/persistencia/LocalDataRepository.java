@@ -16,7 +16,6 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
 /**
- * Adaptador exclusivo de persistencia local. No conoce la interfaz gráfica ni SQL Server.
  * Preserva el formato serializado ClinicStore$Data y la compatibilidad con los tipos
  * sin paquete de versiones anteriores.
  */

@@ -2,7 +2,6 @@ package com.medicaapp.modelo;
 
 import java.util.Arrays;
 
-/** Estados explícitos de la agenda clínica y sus etiquetas compartidas con Swing. */
 public enum EstadoCita {
     PENDIENTE("Pendiente"), CONFIRMADA("Confirmada"), EN_ESPERA("En espera"),
     ATENDIDA("Atendida"), CANCELADA("Cancelada");

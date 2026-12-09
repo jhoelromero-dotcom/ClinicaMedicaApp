@@ -12,7 +12,6 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Transformaciones de datos usados en las consultas SQL Server, independientes de Swing. */
 final class SqlClinicValues {
     private SqlClinicValues() { }
     static String sig(Paciente p) {return String.join("\u001f",p.getId(),p.getNombre(),p.getDni(),""+p.getEdad(),p.getSexo(),p.getTelefono(),p.getCorreo(),p.getSeguro(),p.getEstado(),p.getUltimaVisita());}

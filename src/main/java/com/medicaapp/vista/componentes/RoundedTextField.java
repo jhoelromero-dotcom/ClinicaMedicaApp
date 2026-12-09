@@ -4,7 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Campo redondeado reutilizable con enfoque suave; conserva getText y DocumentListener. */
 public final class RoundedTextField extends JTextField {
     public RoundedTextField(String text) {
         super(text);

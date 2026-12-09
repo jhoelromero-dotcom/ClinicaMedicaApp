@@ -5,7 +5,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Componente visual que muestra u oculta un texto clínico completo. */
 public final class SeccionClinica extends JPanel {
     private final JComponent contenido;
     private final JButton boton;

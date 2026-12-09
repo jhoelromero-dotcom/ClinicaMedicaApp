@@ -18,7 +18,6 @@ import java.time.format.*;
 import java.util.*;
 import java.util.List;
 
-/** Pagos: registro, modificación, eliminación, estados, recibo y CSV. */
 public class PagosPanel extends JPanel {
     private static final Color NAVY=ClinicUI.NAVY, MUTED=ClinicUI.MUTED;
     private final ClinicStore store=ClinicStore.get();

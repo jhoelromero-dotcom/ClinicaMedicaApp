@@ -12,7 +12,6 @@ import java.sql.*;
 import java.util.*;
 import java.util.Base64;
 
-/** Catálogo de especialidades: JDBC con consultas preparadas o persistencia local existente. */
 public final class EspecialidadDAO {
     private static final String CLAVE_LOCAL = "catalogo.especialidades.v1";
     private final ClinicStore store = ClinicStore.get();
@@ -43,7 +42,6 @@ public final class EspecialidadDAO {
         } catch (SQLException ex) { throw error(ex); }
     }
 
-    /** Solo médicos, para mostrar el conteo exacto en la tabla de administración. */
     public int contarMedicos(Especialidad e) {
         if (!store.isSqlServer()) {
             int n=0;

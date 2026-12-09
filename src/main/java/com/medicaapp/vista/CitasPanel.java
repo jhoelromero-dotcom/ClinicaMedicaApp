@@ -23,7 +23,6 @@ import java.util.*;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Agenda semanal, registro y edición de citas; persistencia gestionada por DAO/ClinicStore. */
 public class CitasPanel extends JPanel {
     private static final Color NAVY=ClinicUI.NAVY, MUTED=ClinicUI.MUTED, GREEN=ClinicUI.GREEN, BLUE=ClinicUI.BLUE;
     private final CitaControlador controller;
@@ -132,7 +131,6 @@ public class CitasPanel extends JPanel {
         heading.add(sideHeading,BorderLayout.EAST);
         main.add(heading,BorderLayout.NORTH);
 
-        // Los encabezados definitivos se actualizan al cambiar de semana.
         String[] columns={"Hora","Lun","Mar","Mié","Jue","Vie","Sáb","Dom"};
         modelo=new DefaultTableModel(columns,11){@Override public boolean isCellEditable(int r,int c){return false;}};
         agenda=new JTable(modelo);
@@ -229,7 +227,6 @@ public class CitasPanel extends JPanel {
         JOptionPane.showMessageDialog(this,"Selecciona primero una cita del calendario.","Citas",JOptionPane.INFORMATION_MESSAGE);return false;}
     public void refrescar(){actualizar();}
 
-    /** Abre la vista diaria en una fecha exacta (por ejemplo, desde el Dashboard). */
     public void mostrarFecha(LocalDate fecha) {
         if(fecha==null)return;
         diaSeleccionado=fecha;
@@ -257,7 +254,6 @@ public class CitasPanel extends JPanel {
         LocalDateTime ahora=LocalDateTime.now();
         boolean inicioPasado=LocalDateTime.of(fecha,hora).isBefore(ahora);
         // Una franja horaria que ya comenzó hoy puede tener cuartos de hora futuros.
-        // Nunca permitimos una reserva en el pasado.
         if(inicioPasado && (!fecha.equals(ahora.toLocalDate()) ||
                 !hora.plusHours(1).isAfter(ahora.toLocalTime()))) {
             JOptionPane.showMessageDialog(this,"Ese horario ya pasó. Selecciona una franja futura.",
@@ -289,7 +285,6 @@ public class CitasPanel extends JPanel {
             return;
         }
         if(inicioPasado && !horaElegida.equals(hora)) {
-            // En un bloque comenzado, avisa que se usará la siguiente hora futura disponible.
             aviso.setText("La franja "+hora+" ya comenzó. Hora disponible elegida: "+horaElegida+".");
         }
         mostrarFormulario(null,fecha,horaElegida,doctorPreferido,especialidadPreferida);
@@ -300,7 +295,6 @@ public class CitasPanel extends JPanel {
         DateTimeFormatter f=DateTimeFormatter.ofPattern("d MMM",new Locale("es","PE"));
         periodo.setText(vistaDia ? diaSeleccionado.format(f)+" "+diaSeleccionado.getYear() :
                 inicioSemana.format(f)+" – "+until.format(f)+" "+until.getYear());
-        // Lun 10, Mar 11, Mié 12... incluyendo semanas que cruzan de mes o año.
         String[] dias={"Lun","Mar","Mié","Jue","Vie","Sáb","Dom"};
         for(int i=1;i<=7;i++){
             LocalDate dia=inicioSemana.plusDays(i-1);
@@ -374,7 +368,6 @@ public class CitasPanel extends JPanel {
                 l.setForeground(ink);
                 l.setBackground(cita.getEstado().equals("Confirmada")?new Color(220,250,232):
                       cita.getEstado().equals("Cancelada")?new Color(255,230,234):cita.getEstado().equals("En espera")?new Color(255,243,215):new Color(226,239,255));
-                // El tono del fondo mantiene el significado del estado y añade una diferencia sutil por sexo.
                 String sexo=IconoSexoPaciente.normalizar(sexoPorPaciente.getOrDefault(cita.getPaciente(),"?"));
                 if("F".equalsIgnoreCase(sexo)) {
                     l.setBackground(mezclar(l.getBackground(),new Color(247,234,251),0.42));

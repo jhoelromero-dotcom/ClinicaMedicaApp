@@ -10,7 +10,6 @@ import java.awt.*;
 import java.util.Set;
 import java.util.TimeZone;
 
-/** Ventana principal: solo compone módulos y administra la navegación entre ellos. */
 public class ClinicaDashboard extends JFrame {
     private static final Set<String> PAGINAS = Set.of(
             "Dashboard", "Pacientes", "Citas", "Historia clínica", "Médicos",

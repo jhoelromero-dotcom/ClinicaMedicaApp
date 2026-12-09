@@ -7,8 +7,6 @@ import com.medicaapp.vista.componentes.RoundedTextField;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Solo DISEÑO del formulario de Paciente. Es un JPanel embebido, no un diálogo.
- * Puedes modificar fuentes, colores y posiciones aquí sin tocar validaciones ni SQL. */
 public class FormPaciente extends JPanel {
     private final JTextField nombre, dni, edad, telefono, correo;
     private final JComboBox<String> sexo, seguro, estado;

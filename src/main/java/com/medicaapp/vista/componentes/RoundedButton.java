@@ -4,7 +4,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Botón reutilizable con esquinas redondeadas y estados hover/pressed. */
 public class RoundedButton extends JButton {
     private final boolean primary;
     private int radius = 16;
@@ -74,7 +73,6 @@ public class RoundedButton extends JButton {
         g.setStroke(new BasicStroke(1.15f));
         g.drawRoundRect(0, 0, w - 2, h - 2, radius, radius);
 
-        // sombra sutil superior para dar más volumen visual
         if (isEnabled()) {
             g.setColor(new Color(255,255,255, primary ? 26 : 60));
             g.drawRoundRect(1, 1, w - 4, Math.max(10, h / 2), radius - 2, radius - 2);

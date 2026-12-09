@@ -5,7 +5,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Formateo exclusivamente visual; no altera ni persiste registros de pacientes. */
 public final class TextoClinico {
     private TextoClinico() {}
 

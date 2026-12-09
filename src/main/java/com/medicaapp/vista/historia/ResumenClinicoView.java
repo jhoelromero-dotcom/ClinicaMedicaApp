@@ -7,7 +7,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.util.function.BiConsumer;
 
-/** Vista fija del resumen; redirige a las pestañas de detalle sin conocer el DAO. */
 public final class ResumenClinicoView extends ClinicUI.Card {
     private static final Color AZUL_CLARO = new Color(231,243,255);
     private static final Color VERDE_CLARO = new Color(227,250,239);

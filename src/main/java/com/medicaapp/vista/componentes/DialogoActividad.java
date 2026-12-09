@@ -10,7 +10,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.List;
 
-/** Visor local de operaciones confirmadas, solo metadatos y sin acceso SQL. */
 public final class DialogoActividad extends JDialog {
     private final JComboBox<String> modulo = new JComboBox<>(new String[]{
             "Todos", "Pacientes", "Médicos", "Citas", "Historia clínica", "Pagos", "Especialidades", "Configuración"});

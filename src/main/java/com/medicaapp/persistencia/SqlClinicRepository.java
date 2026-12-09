@@ -13,12 +13,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.regex.*;
 
-/**
- * Repositorio JDBC: SQL Server es la fuente de verdad.
- * Mantiene las entidades existentes para no cambiar los formularios Swing.
- * INSERT/UPDATE/DELETE se aplican dentro de una transacción en cada guardar().
- * No inserta pacientes ficticios si la base está vacía.
- */
 public final class SqlClinicRepository {
     private final IdentityHashMap<Paciente,Integer> patientKeys = new IdentityHashMap<>();
     private final IdentityHashMap<Medico,Integer> doctorKeys = new IdentityHashMap<>();
@@ -42,7 +36,6 @@ public final class SqlClinicRepository {
 
     public SqlClinicRepository() throws SQLException {
         try (Connection cn = ConexionBD.abrir()) {
-            // Detectar de inmediato un script sin aplicar; no mostrar falsos datos desde memoria.
             String[] required = {"Persona","Paciente","Especialidad","Medico","Cita","HistoriaClinica",
                     "ConsultaClinica","SignosVitales","MedicamentoRecetado","ExamenClinico","Pago","Configuracion"};
             for (String name : required) {
@@ -54,8 +47,6 @@ public final class SqlClinicRepository {
                     }
                 }
             }
-            // No abrir en modo SQL si faltan campos de la ampliación de 13 tablas.
-            // Evita que la primera operación de guardado descubra demasiado tarde el problema.
             SqlSchemaValidator.verificarColumnasCriticas(cn);
         }
     }
@@ -183,7 +174,6 @@ public final class SqlClinicRepository {
         try(Connection cn=ConexionBD.abrir()){
             cn.setAutoCommit(false);
             try {
-                // 1. Personas, pacientes y médicos (padres de Cita y Pago).
                 for(Paciente p:data.pacientes){
                     Integer id=newPat.get(p);String[] name=splitName(p.getNombre());
                     if(id==null){
@@ -219,7 +209,6 @@ public final class SqlClinicRepository {
                     }
                     docNow.add(id);
                 }
-                // 2. Citas.
                 for(Cita c:data.citas){
                     Integer id=newCitas.get(c);
                     if(id!=null&&sig(c).equals(knownAppointmentValues.get(c))){citaNow.add(id);continue;}
@@ -243,7 +232,6 @@ public final class SqlClinicRepository {
                     }
                     citaNow.add(id);
                 }
-                // 3. Historias (registro actual de la pantalla Historia clínica).
                 for(Map.Entry<String,String[]> e:data.historias.entrySet()){
                     String code=e.getKey();String[] v=e.getValue();
                     if(v==null||v.length<9)continue;
@@ -281,7 +269,7 @@ public final class SqlClinicRepository {
                     if(v[8]!=null&&!v[8].isBlank())run(cn,"INSERT INTO dbo.ExamenClinico(id_consulta,tipo,resultado) VALUES(?,?,?)",consulta,"Examen general",v[8]);
                     histNow.add(code);
                 }
-                // 4. Pagos (si su cita fue insertada en esta transacción, se usa el ID real).
+                // Los pagos usan el ID de la cita asignado en esta transacción.
                 for(Pago p:data.pagos){
                     Integer pId=patientCodeId(data,p.getPacienteId(),newPat);
                     if(pId==null)throw new SQLException("Paciente inexistente para pago: "+p.getPacienteId());
@@ -298,13 +286,12 @@ public final class SqlClinicRepository {
                     }
                     payNow.add(id);
                 }
-                // 5. Eliminaciones, primero los hijos y luego los padres.
+                // Se eliminan los registros dependientes antes que sus padres.
                 for(int id:knownPayments)if(!payNow.contains(id))run(cn,"DELETE FROM dbo.Pago WHERE id_pago=?",id);
                 for(int id:knownAppointments)if(!citaNow.contains(id))run(cn,"DELETE FROM dbo.Cita WHERE idCita=?",id);
                 for(String code:knownHistories)if(!histNow.contains(code)){
                     Integer hid=historyKeys.get(code);
                     if(hid!=null){
-                        // Prevenir registros huérfanos en la parte clínica.
                         run(cn,"DELETE FROM dbo.MedicamentoRecetado WHERE id_consulta IN(SELECT id_consulta FROM dbo.ConsultaClinica WHERE id_historia=?)",hid);
                         run(cn,"DELETE FROM dbo.ExamenClinico WHERE id_consulta IN(SELECT id_consulta FROM dbo.ConsultaClinica WHERE id_historia=?)",hid);
                         run(cn,"DELETE FROM dbo.SignosVitales WHERE id_consulta IN(SELECT id_consulta FROM dbo.ConsultaClinica WHERE id_historia=?)",hid);
@@ -331,7 +318,6 @@ public final class SqlClinicRepository {
                     run(cn,"DELETE FROM dbo.Paciente WHERE id=?",id);
                     run(cn,"DELETE FROM dbo.Persona WHERE id=? AND NOT EXISTS(SELECT 1 FROM dbo.Medico WHERE id=?)",id,id);
                 }
-                // 6. Configuración.
                 for(String key:data.ajustes.stringPropertyNames()){
                     String value=data.ajustes.getProperty(key,"");
                     int count;

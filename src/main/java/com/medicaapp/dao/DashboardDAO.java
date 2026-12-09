@@ -7,7 +7,6 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/** Lecturas y agregaciones: reutiliza el almacenamiento JDBC/local existente. */
 public final class DashboardDAO {
     private final ClinicStore store;
     public DashboardDAO() { this(ClinicStore.get()); }

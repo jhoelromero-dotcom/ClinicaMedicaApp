@@ -5,7 +5,6 @@ import java.io.Serializable;
 import java.time.*;
 import java.util.*;
 
-/** Entidad de cita usada por el módulo visual; los datos son de demostración. */
 public class Cita implements Serializable {
     private static final long serialVersionUID = 1L;
     private int id;
@@ -24,7 +23,6 @@ public class Cita implements Serializable {
     public void actualizar(String p,String m,String e,LocalDate d,LocalTime h,String s){paciente=p;medico=m;especialidad=e;fecha=d;hora=h;estado=s;}
     public static List<Cita> ejemplos(){
         LocalDate lun=LocalDate.now().with(DayOfWeek.MONDAY);
-        // Usamos únicamente pacientes registrados para mantener la relación entre módulos.
         String[] names={"María Torres García","José Luis Rojas","Lucía Fernández","Pedro Salazar","Andrea Castillo","Fernando Vega","Carlos Mendoza","Miguel Torres","Valeria Paredes","Ana Ruiz","María Torres García","José Luis Rojas","Lucía Fernández","Pedro Salazar"};
         String[] docs={"Dr. Carlos Mendoza","Dra. Ana Ruiz","Dra. Valeria Paredes","Dr. Miguel Torres"};
         String[] esp={"Medicina general","Cardiología","Dermatología","Pediatría","Ginecología"};

@@ -9,10 +9,6 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-/** Acceso a los datos de pacientes.
- * Conserva el repositorio JDBC existente a través de ClinicStore:
- * cuando está conectado, guardar() ejecuta el guardado en SQL Server.
- */
 public class PacienteDAO {
     private final ClinicStore store;
     public PacienteDAO() { this(ClinicStore.get()); }
