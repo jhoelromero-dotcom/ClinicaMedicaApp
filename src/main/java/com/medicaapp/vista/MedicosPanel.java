@@ -7,6 +7,7 @@ import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
 import com.medicaapp.vista.componentes.MedicalIcon;
+import com.medicaapp.vista.componentes.SimpleDocListener;
 import com.medicaapp.vista.componentes.AvisoVisual;
 
 import javax.swing.*;
@@ -337,12 +338,4 @@ public class MedicosPanel extends JPanel {
         });
     }
 
-}
-
-class SimpleDocListener implements javax.swing.event.DocumentListener {
-    private final Runnable run;
-    SimpleDocListener(Runnable run){this.run=run;}
-    public void insertUpdate(javax.swing.event.DocumentEvent e){run.run();}
-    public void removeUpdate(javax.swing.event.DocumentEvent e){run.run();}
-    public void changedUpdate(javax.swing.event.DocumentEvent e){run.run();}
 }

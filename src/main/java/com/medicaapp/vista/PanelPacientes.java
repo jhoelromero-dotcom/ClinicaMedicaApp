@@ -14,11 +14,10 @@ import com.medicaapp.vista.componentes.MedicalIcon;
 import com.medicaapp.vista.componentes.AvisoVisual;
 import com.medicaapp.vista.componentes.DonaPacientesPanel;
 import com.medicaapp.vista.componentes.EstadoPacienteRenderer;
+import com.medicaapp.vista.componentes.SimpleDocListener;
 
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import javax.swing.table.*;
 import java.awt.*;
 import java.awt.event.*;
@@ -32,11 +31,12 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.regex.Pattern;
 
+import static com.medicaapp.vista.componentes.ClinicUI.BLUE;
+import static com.medicaapp.vista.componentes.ClinicUI.GREEN;
+import static com.medicaapp.vista.componentes.ClinicUI.MUTED;
+import static com.medicaapp.vista.componentes.ClinicUI.NAVY;
+
 public class PanelPacientes extends JPanel {
-    private static final Color NAVY = new Color(22, 34, 63);
-    private static final Color MUTED = new Color(108, 120, 142);
-    private static final Color BLUE = new Color(31, 111, 218);
-    private static final Color GREEN = new Color(11, 166, 104);
     private static final Color BORDER = new Color(228, 233, 240);
     private final PacienteControlador controlador = new PacienteControlador(new PacienteDAO());
     private final List<Paciente> pacientes = controlador.listar();
@@ -121,11 +121,7 @@ public class PanelPacientes extends JPanel {
         JLabel hint = etiqueta("Buscar por nombre, ID, DNI o teléfono", 11, Font.PLAIN, MUTED);
         hint.setBorder(new EmptyBorder(0, 0, 0, 4));
         search.add(hint, BorderLayout.EAST);
-        buscador.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { aplicarFiltros(); }
-            public void removeUpdate(DocumentEvent e) { aplicarFiltros(); }
-            public void changedUpdate(DocumentEvent e) { aplicarFiltros(); }
-        });
+        buscador.getDocument().addDocumentListener(new SimpleDocListener(this::aplicarFiltros));
         filters.add(search, BorderLayout.NORTH);
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         chips.setOpaque(false);
@@ -343,9 +339,15 @@ public class PanelPacientes extends JPanel {
 
         JPanel top = new JPanel(new BorderLayout()); top.setOpaque(false);
         top.add(ClinicUI.iconTitle(editar ? "Editar paciente" : "Nuevo paciente", "people", 16, NAVY), BorderLayout.WEST);
-        JButton back = iconBoton("Cancelar"); back.addActionListener(e -> {
-            if (editar) showViewPanel(original); else showSummaryPanel();
-        });
+        ActionListener cancelar = e -> {
+            if (editar) {
+                showViewPanel(original);
+            } else {
+                showSummaryPanel();
+            }
+        };
+        JButton back = iconBoton("Cancelar");
+        back.addActionListener(cancelar);
         top.add(back, BorderLayout.EAST);
         panel.add(top, BorderLayout.NORTH);
 
@@ -361,30 +363,33 @@ public class PanelPacientes extends JPanel {
         actions.setOpaque(false);
         actions.setPreferredSize(new Dimension(100, 38));
         JButton save = boton(editar ? "Guardar cambios" : "Registrar", true);
-        save.addActionListener(e -> {
-            DatosPaciente datos = f.datos();
-            String validacion = controlador.validar(datos, original);
-            if (validacion != null) {
-                error.setText("<html>" + validacion + "</html>");
-                return;
-            }
-            try {
-                Paciente guardado = controlador.guardar(datos, original);
-                cargarTabla(); actualizarIndicadores();
-                seleccionarPorId(guardado.getId());
-                showViewPanel(guardado);
-                AvisoVisual.exito(this, editar ? "Paciente actualizado correctamente" : "Paciente registrado correctamente");
-            } catch (RuntimeException ex) {
-                error.setText("<html>" + ex.getMessage() + "</html>");
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "No se guardaron los datos", JOptionPane.ERROR_MESSAGE);
-            }
-        });
+        save.addActionListener(e -> guardarPaciente(f.datos(), original, error));
         JButton cancel = boton("Cancelar", false);
-        cancel.addActionListener(e -> { if (editar) showViewPanel(original); else showSummaryPanel(); });
+        cancel.addActionListener(cancelar);
         actions.add(save); actions.add(cancel);
         panel.add(actions, BorderLayout.SOUTH);
 
         showDynamicPanel(panel);
+    }
+
+    private void guardarPaciente(DatosPaciente datos, Paciente original, JLabel error) {
+        String validacion = controlador.validar(datos, original);
+        if (validacion != null) {
+            error.setText("<html>" + validacion + "</html>");
+            return;
+        }
+        try {
+            Paciente guardado = controlador.guardar(datos, original);
+            cargarTabla();
+            actualizarIndicadores();
+            seleccionarPorId(guardado.getId());
+            showViewPanel(guardado);
+            String mensaje = original == null ? "Paciente registrado correctamente" : "Paciente actualizado correctamente";
+            AvisoVisual.exito(this, mensaje);
+        } catch (RuntimeException ex) {
+            error.setText("<html>" + ex.getMessage() + "</html>");
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "No se guardaron los datos", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     public void refrescar(){
