@@ -7,7 +7,6 @@ import java.nio.file.Path;
 import java.time.LocalTime;
 import java.util.*;
 
-/** Validación y acciones de configuración sin dependencias Swing. */
 public final class ConfiguracionControlador {
     private final ConfiguracionDAO dao;
     public ConfiguracionControlador() { this(new ConfiguracionDAO()); }

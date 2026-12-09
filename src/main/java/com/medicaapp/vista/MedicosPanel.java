@@ -7,6 +7,7 @@ import com.medicaapp.persistencia.ClinicStore;
 import com.medicaapp.util.ClinicExport;
 import com.medicaapp.vista.componentes.ClinicUI;
 import com.medicaapp.vista.componentes.MedicalIcon;
+import com.medicaapp.vista.componentes.SimpleDocListener;
 import com.medicaapp.vista.componentes.AvisoVisual;
 
 import javax.swing.*;
@@ -18,7 +19,6 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 
-/** Pantalla de gestión de médicos. */
 public class MedicosPanel extends JPanel {
     private static final Color NAVY = ClinicUI.NAVY;
     private static final Color MUTED = ClinicUI.MUTED;
@@ -243,7 +243,6 @@ public class MedicosPanel extends JPanel {
         String cmp=String.valueOf(model.getValueAt(table.convertRowIndexToModel(v),0));
         return controller.buscar(cmp);
     }
-    /** La ficha usa el espacio lateral; no se abre una ventana independiente. */
     private void mostrarFicha(Medico m) {
         ClinicUI.Card card=ClinicUI.card();card.setLayout(new BorderLayout(0,12));
         card.setBorder(new EmptyBorder(14,13,13,13));
@@ -339,12 +338,4 @@ public class MedicosPanel extends JPanel {
         });
     }
 
-}
-
-class SimpleDocListener implements javax.swing.event.DocumentListener {
-    private final Runnable run;
-    SimpleDocListener(Runnable run){this.run=run;}
-    public void insertUpdate(javax.swing.event.DocumentEvent e){run.run();}
-    public void removeUpdate(javax.swing.event.DocumentEvent e){run.run();}
-    public void changedUpdate(javax.swing.event.DocumentEvent e){run.run();}
 }

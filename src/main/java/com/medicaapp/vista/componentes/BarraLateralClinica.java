@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Barra de navegación independiente de las páginas y los DAO. */
 public final class BarraLateralClinica extends JPanel {
     private final List<BotonNavegacion> navegacion = new ArrayList<>();
     private final JLabel nombreMarca;

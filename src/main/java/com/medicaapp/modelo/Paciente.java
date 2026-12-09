@@ -5,7 +5,6 @@ import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Entidad del paciente. Versión demostrativa sin persistencia en base de datos. */
 public class Paciente extends Persona {
     private static final long serialVersionUID = 1L;
     private final String id;

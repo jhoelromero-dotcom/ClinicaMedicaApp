@@ -7,7 +7,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Vista del editor horizontal: no valida, guarda, ni consulta SQL Server. */
 public final class FormEspecialidadPanel extends ClinicUI.Card {
     private static final Color BORDER = ClinicUI.BORDER;
     private final JTextField nombre = ClinicUI.input("");

@@ -12,7 +12,6 @@ import java.util.*;
 import java.util.List;
 import java.util.function.Supplier;
 
-/** Reglas de agenda, validación, conflictos y operaciones de citas, sin Swing. */
 public final class CitaControlador {
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/uuuu")
             .withResolverStyle(ResolverStyle.STRICT);
@@ -31,7 +30,6 @@ public final class CitaControlador {
     public List<Paciente> pacientes() { return pacientes.get(); }
     public List<Medico> medicos() { return store.medicos(); }
     public boolean tienePagos(Cita c) { return dao.tienePagos(c); }
-    /** Horas realmente seleccionables según turno, agenda, paciente y fecha. */
     public List<LocalTime> horasDisponibles(String medico, String paciente, LocalDate fecha, Cita original) {
         Medico m = medicos().stream().filter(item -> item.getNombre().equals(medico)).findFirst().orElse(null);
         try {

@@ -7,7 +7,6 @@ import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
 
-/** Reglas del catálogo de especialidades, sin componentes Swing. */
 public final class EspecialidadControlador {
     private final EspecialidadDAO dao = new EspecialidadDAO();
 

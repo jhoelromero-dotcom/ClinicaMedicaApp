@@ -16,7 +16,6 @@ import java.util.*;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/** VISTA: dibuja indicadores, gráficos y filtros; cálculos en ReporteDAO y ReporteControlador. */
 public class ReportesPanel extends JPanel {
     private final ReporteControlador controlador = new ReporteControlador();
     private final JComboBox<String> filtro=new JComboBox<>(new String[]{"Este mes","Últimos 3 meses","Todos"});

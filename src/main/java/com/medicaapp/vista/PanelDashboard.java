@@ -19,7 +19,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.List;
 
-/** VISTA: solo dibuja el dashboard, sus gráficos y calendario. No consulta datos directamente. */
 public class PanelDashboard extends JPanel {
     private static final Color NAVY = new Color(22,34,63);
     private static final Color MUTED = new Color(107,120,142);
@@ -51,7 +50,6 @@ public class PanelDashboard extends JPanel {
     }
 
 private JPanel createContent() {
-        // Diseño elástico: se distribuye el alto disponible, sin barra de desplazamiento.
         JPanel p = new JPanel(new GridBagLayout());
         p.setOpaque(false);
         p.setBorder(new EmptyBorder(7, 22, 10, 24));
@@ -178,7 +176,6 @@ private JPanel createAppointments() {
                 }
             });
         }
-        // Icono del sexo registrado en la columna Paciente de Próximas citas.
         table.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
             @Override public Component getTableCellRendererComponent(JTable t, Object value,
                     boolean selected, boolean focused, int row, int column) {

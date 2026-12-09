@@ -9,7 +9,6 @@ import java.awt.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Formulario visual de pagos, reutilizable y sin persistencia ni lógica de negocio. */
 public final class FormPago extends ClinicUI.Card {
     private final JComboBox<PacienteOpcion> paciente=new JComboBox<>();
     private final JComboBox<CitaOpcion> cita=new JComboBox<>();

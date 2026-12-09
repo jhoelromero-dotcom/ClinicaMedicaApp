@@ -8,7 +8,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/** DAO de lectura para estadísticas: utiliza registros obtenidos de JDBC o del modo local. */
 public final class ReporteDAO {
     private final ClinicStore store;
     public ReporteDAO() { this(ClinicStore.get()); }

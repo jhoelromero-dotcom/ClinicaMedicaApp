@@ -8,7 +8,6 @@ import java.awt.event.WindowEvent;
 import java.time.LocalDate;
 import java.util.function.Consumer;
 
-/** Cabecera de aplicación. Navegación recibida como callback; sin lógica de BD. */
 public final class BarraSuperiorClinica extends JPanel {
     private final JLabel nombrePerfil;
     public BarraSuperiorClinica(JFrame ventana,Consumer<String> navegar) {

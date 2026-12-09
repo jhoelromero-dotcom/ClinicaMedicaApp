@@ -22,9 +22,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** Vista compacta del catálogo de especialidades.
- *  El alta y edición se realizan debajo de la tabla, dentro del mismo panel.
- */
 public final class EspecialidadesPanel extends JPanel {
     private static final Color AZUL = ClinicUI.NAVY;
     private static final Color VERDE = ClinicUI.GREEN;

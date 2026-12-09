@@ -10,7 +10,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Solo DISEÑO del formulario del médico. Sin SQL y sin reglas de negocio. */
 public final class FormMedico extends JPanel {
     private final JTextField cmp, nombre;
     private final JComboBox<String> especialidad, turno, estado;

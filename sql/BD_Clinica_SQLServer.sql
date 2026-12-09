@@ -1,46 +1,70 @@
-/*
- CLÍNICA MEDICAAPP — AMPLIACIÓN DE LA BASE DE DATOS
- SQL Server 2016 SP1+ · Ejecutar en SQL Server Management Studio (SSMS).
-
- PROPÓSITO
- - Crear bd_clinica si aún no existe.
- - Conservar las 5 tablas originales si existen (no hace DROP TABLE ni borra datos).
- - Agregar campos y tablas faltantes para las 8 pantallas Java Swing.
- - Crear claves foráneas, índices, vistas de reportes y configuración.
-
- IMPORTANTE
- - Haz un RESPALDO antes de ejecutar en una base de datos que ya tenga registros.
- - Usa este script en un ambiente de pruebas primero.
- - El script NO conecta por sí mismo Java a SQL Server; se requieren JDBC y DAO.
- - Los campos clínicos son un diseño académico, NO apto por sí solo para producción.
-*/
+﻿-- CLÍNICA MEDICAAPP - BASE DE DATOS (SQL SERVER)
 
 USE master;
-GO
-IF DB_ID(N'bd_clinica') IS NULL
-BEGIN
-    /* CREATE DATABASE debe ejecutarse como su propio lote. */
-    EXEC(N'CREATE DATABASE bd_clinica');
-END;
-GO
-USE bd_clinica;
+
 GO
 
-/* ==============================================================
-   1) TABLAS BÁSICAS, COMPATIBLES CON EL SCRIPT RECIBIDO
-   ============================================================== */
+IF DB_ID(N'bd_clinica') IS NULL
+BEGIN
+    DECLARE @directorio NVARCHAR(4000) = CONVERT(NVARCHAR(4000), SERVERPROPERTY('InstanceDefaultDataPath'));
+    DECLARE @sufijo NVARCHAR(32) = REPLACE(CONVERT(NVARCHAR(36), NEWID()), N'-', N'');
+    DECLARE @archivoDatos NVARCHAR(4000);
+    DECLARE @archivoLog NVARCHAR(4000);
+    DECLARE @crearBD NVARCHAR(MAX);
+
+    IF @directorio IS NULL OR LTRIM(RTRIM(@directorio)) = N''
+        SELECT @directorio = LEFT(physical_name, LEN(physical_name) - CHARINDEX(N'\', REVERSE(physical_name)) + 1)
+        FROM sys.master_files
+        WHERE database_id = DB_ID(N'master') AND file_id = 1;
+
+    IF @directorio IS NULL OR LTRIM(RTRIM(@directorio)) = N''
+        THROW 51000, 'No se pudo determinar el directorio de datos de SQL Server.', 1;
+
+    IF RIGHT(@directorio, 1) NOT IN (N'\', N'/')
+        SET @directorio = @directorio + N'\';
+
+    SET @archivoDatos = @directorio + N'bd_clinica_' + @sufijo + N'.mdf';
+    SET @archivoLog = @directorio + N'bd_clinica_' + @sufijo + N'_log.ldf';
+
+    SET @crearBD = N'CREATE DATABASE [bd_clinica] ON PRIMARY '
+        + N'(NAME = N''bd_clinica_data'', FILENAME = N'''
+        + REPLACE(@archivoDatos, N'''', N'''''') + N''') '
+        + N'LOG ON (NAME = N''bd_clinica_log'', FILENAME = N'''
+        + REPLACE(@archivoLog, N'''', N'''''') + N''');';
+    EXEC sys.sp_executesql @crearBD;
+    PRINT N'bd_clinica creada sin reemplazar archivos .mdf o .ldf existentes.';
+END;
+
+GO
+
+IF DB_ID(N'bd_clinica') IS NULL
+    THROW 51002, 'No se creo bd_clinica. No debe instalarse el esquema en master.', 1;
+
+GO
+
+USE [bd_clinica];
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Especialidad', N'U') IS NULL
 BEGIN
+    -- 1.1 Especialidad
     CREATE TABLE dbo.Especialidad (
         id          INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Especialidad PRIMARY KEY,
         nombre      NVARCHAR(100) NOT NULL,
         descripcion NVARCHAR(255) NULL
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Persona', N'U') IS NULL
 BEGIN
+    -- 1.2 Persona
     CREATE TABLE dbo.Persona (
         id               INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Persona PRIMARY KEY,
         nombres          NVARCHAR(100) NOT NULL,
@@ -52,19 +76,31 @@ BEGIN
         fecha_nacimiento DATE NULL
     );
 END;
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF COL_LENGTH('dbo.Persona', 'sexo') IS NULL
     ALTER TABLE dbo.Persona ADD sexo CHAR(1) NULL;
 IF COL_LENGTH('dbo.Persona', 'fecha_nacimiento') IS NULL
     ALTER TABLE dbo.Persona ADD fecha_nacimiento DATE NULL;
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Persona_Sexo' AND parent_object_id=OBJECT_ID(N'dbo.Persona'))
-    ALTER TABLE dbo.Persona ADD CONSTRAINT CK_Persona_Sexo CHECK (sexo IN ('F','M') OR sexo IS NULL);
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Persona_Sexo' AND parent_object_id=OBJECT_ID(N'dbo.Persona'))
+    ALTER TABLE dbo.Persona ADD CONSTRAINT CK_Persona_Sexo CHECK (sexo IN ('F','M') OR sexo IS NULL);
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Paciente', N'U') IS NULL
 BEGIN
-    /* El id de Paciente coincide con Persona.id: especialización 1 a 1. */
+
+    -- 1.3 Paciente
     CREATE TABLE dbo.Paciente (
         id             INT NOT NULL CONSTRAINT PK_Paciente PRIMARY KEY,
         seguro         NVARCHAR(50) NULL,
@@ -76,8 +112,11 @@ BEGIN
         CONSTRAINT FK_Paciente_Persona FOREIGN KEY (id) REFERENCES dbo.Persona(id) ON DELETE CASCADE
     );
 END;
+
 GO
-/* Ampliación NO destructiva si tu tabla Paciente ya existe. */
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF COL_LENGTH('dbo.Paciente','codigo') IS NULL
     ALTER TABLE dbo.Paciente ADD codigo VARCHAR(20) NULL;
 IF COL_LENGTH('dbo.Paciente','edad') IS NULL
@@ -88,15 +127,23 @@ IF COL_LENGTH('dbo.Paciente','ultima_visita') IS NULL
     ALTER TABLE dbo.Paciente ADD ultima_visita DATE NULL;
 IF COL_LENGTH('dbo.Paciente','fecha_registro') IS NULL
     ALTER TABLE dbo.Paciente ADD fecha_registro DATETIME2(0) NOT NULL CONSTRAINT DF_Paciente_FechaRegistro DEFAULT (SYSUTCDATETIME()) WITH VALUES;
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Paciente_Edad' AND parent_object_id=OBJECT_ID(N'dbo.Paciente'))
     ALTER TABLE dbo.Paciente ADD CONSTRAINT CK_Paciente_Edad CHECK (edad BETWEEN 0 AND 120 OR edad IS NULL);
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Paciente_Estado' AND parent_object_id=OBJECT_ID(N'dbo.Paciente'))
     ALTER TABLE dbo.Paciente ADD CONSTRAINT CK_Paciente_Estado CHECK (estado IN (N'Activo',N'Nuevo',N'Pendiente'));
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Medico', N'U') IS NULL
 BEGIN
+    -- 1.4 Medico
     CREATE TABLE dbo.Medico (
         id              INT NOT NULL CONSTRAINT PK_Medico PRIMARY KEY,
         cmp             VARCHAR(20) NOT NULL CONSTRAINT UQ_Medico_CMP UNIQUE,
@@ -108,18 +155,30 @@ BEGIN
         CONSTRAINT FK_Medico_Especialidad FOREIGN KEY (id_especialidad) REFERENCES dbo.Especialidad(id)
     );
 END;
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF COL_LENGTH('dbo.Medico','turno') IS NULL
     ALTER TABLE dbo.Medico ADD turno NVARCHAR(20) NULL;
 IF COL_LENGTH('dbo.Medico','estado') IS NULL
     ALTER TABLE dbo.Medico ADD estado NVARCHAR(20) NOT NULL CONSTRAINT DF_Medico_Estado DEFAULT N'Activo' WITH VALUES;
-GO
-IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Medico_Estado' AND parent_object_id=OBJECT_ID(N'dbo.Medico'))
-    ALTER TABLE dbo.Medico ADD CONSTRAINT CK_Medico_Estado CHECK (estado IN (N'Activo',N'En descanso',N'Inactivo'));
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Medico_Estado' AND parent_object_id=OBJECT_ID(N'dbo.Medico'))
+    ALTER TABLE dbo.Medico ADD CONSTRAINT CK_Medico_Estado CHECK (estado IN (N'Activo',N'En descanso',N'Inactivo'));
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.HorarioMedico', N'U') IS NULL
 BEGIN
+    -- 1.5 HorarioMedico
     CREATE TABLE dbo.HorarioMedico (
         id_horario  INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HorarioMedico PRIMARY KEY,
         id_medico   INT NOT NULL,
@@ -132,10 +191,14 @@ BEGIN
         CONSTRAINT CK_HorarioMedico_Rango CHECK (hora_fin > hora_inicio)
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Cita', N'U') IS NULL
 BEGIN
+    -- 1.6 Cita
     CREATE TABLE dbo.Cita (
         idCita           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Cita PRIMARY KEY,
         id_paciente      INT NOT NULL,
@@ -152,17 +215,22 @@ BEGIN
         CONSTRAINT FK_Cita_Especialidad FOREIGN KEY (id_especialidad) REFERENCES dbo.Especialidad(id)
     );
 END;
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF COL_LENGTH('dbo.Cita','id_especialidad') IS NULL
     ALTER TABLE dbo.Cita ADD id_especialidad INT NULL;
 IF COL_LENGTH('dbo.Cita','duracion_minutos') IS NULL
     ALTER TABLE dbo.Cita ADD duracion_minutos SMALLINT NOT NULL CONSTRAINT DF_Cita_Duracion DEFAULT 30 WITH VALUES;
 IF COL_LENGTH('dbo.Cita','fecha_registro') IS NULL
     ALTER TABLE dbo.Cita ADD fecha_registro DATETIME2(0) NOT NULL CONSTRAINT DF_Cita_FechaRegistro DEFAULT (SYSUTCDATETIME()) WITH VALUES;
+
 GO
-/* El script original define PROGRAMADA como estado predeterminado. Lo corregimos
-   para que los nuevos INSERT sin estado coincidan con el JComboBox de Java.
-   No se modifican las citas existentes; PROGRAMADA sigue siendo estado legado. */
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 DECLARE @default_programada SYSNAME;
 DECLARE @sql_eliminar_default NVARCHAR(MAX);
 SELECT @default_programada=dc.name
@@ -176,7 +244,7 @@ BEGIN
                                  + QUOTENAME(@default_programada) + N';';
     EXEC sys.sp_executesql @sql_eliminar_default;
 END;
--- SQL Server solo permite un DEFAULT por columna. Agregarlo solo si no existe.
+
 IF NOT EXISTS (
     SELECT 1
     FROM sys.default_constraints dc
@@ -188,13 +256,16 @@ BEGIN
     ALTER TABLE dbo.Cita
         ADD CONSTRAINT DF_Cita_Estado_MedicaApp DEFAULT N'Pendiente' FOR estado;
 END;
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_Cita_Especialidad' AND parent_object_id = OBJECT_ID(N'dbo.Cita'))
     ALTER TABLE dbo.Cita ADD CONSTRAINT FK_Cita_Especialidad FOREIGN KEY (id_especialidad) REFERENCES dbo.Especialidad(id);
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Cita_Duracion' AND parent_object_id=OBJECT_ID(N'dbo.Cita'))
     ALTER TABLE dbo.Cita ADD CONSTRAINT CK_Cita_Duracion CHECK (duracion_minutos BETWEEN 5 AND 480);
-/* Se acepta PROGRAMADA como legado. Si ya existen estados no reconocidos,
-   no se detiene la migración: se informa para que se revisen los registros. */
+
 IF NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_Cita_Estado' AND parent_object_id=OBJECT_ID(N'dbo.Cita'))
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM dbo.Cita WHERE estado IS NOT NULL AND estado NOT IN
@@ -203,13 +274,14 @@ BEGIN
           (N'PROGRAMADA',N'Pendiente',N'Confirmada',N'En espera',N'Cancelada',N'Atendida') OR estado IS NULL);
     ELSE PRINT N'ADVERTENCIA: hay estados antiguos de Cita no reconocidos; normalízalos antes de crear CK_Cita_Estado.';
 END;
+
 GO
 
-/* ==============================================================
-   2) HISTORIA CLÍNICA Y SEGUIMIENTO
-   ============================================================== */
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.HistoriaClinica', N'U') IS NULL
 BEGIN
+    -- 1.7 HistoriaClinica
     CREATE TABLE dbo.HistoriaClinica (
         id_historia       INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_HistoriaClinica PRIMARY KEY,
         id_paciente       INT NOT NULL CONSTRAINT UQ_HistoriaClinica_Paciente UNIQUE,
@@ -220,11 +292,14 @@ BEGIN
         CONSTRAINT FK_HistoriaClinica_Paciente FOREIGN KEY (id_paciente) REFERENCES dbo.Paciente(id)
     );
 END;
+
 GO
 
-/* Una historia por paciente, con muchas consultas; no sobrescribir consultas anteriores. */
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.ConsultaClinica', N'U') IS NULL
 BEGIN
+    -- 1.8 ConsultaClinica
     CREATE TABLE dbo.ConsultaClinica (
         id_consulta    INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ConsultaClinica PRIMARY KEY,
         id_historia    INT NOT NULL,
@@ -240,10 +315,14 @@ BEGIN
         CONSTRAINT FK_ConsultaClinica_Medico FOREIGN KEY (id_medico) REFERENCES dbo.Medico(id)
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.SignosVitales', N'U') IS NULL
 BEGIN
+    -- 1.9 SignosVitales
     CREATE TABLE dbo.SignosVitales (
         id_signos           INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_SignosVitales PRIMARY KEY,
         id_consulta         INT NOT NULL CONSTRAINT UQ_SignosVitales_Consulta UNIQUE,
@@ -256,10 +335,14 @@ BEGIN
         CONSTRAINT CK_SignosVitales_Saturacion CHECK (saturacion_oxigeno BETWEEN 0 AND 100 OR saturacion_oxigeno IS NULL)
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.MedicamentoRecetado', N'U') IS NULL
 BEGIN
+    -- 1.10 MedicamentoRecetado
     CREATE TABLE dbo.MedicamentoRecetado (
         id_medicamento INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_MedicamentoRecetado PRIMARY KEY,
         id_consulta    INT NOT NULL,
@@ -271,10 +354,14 @@ BEGIN
         CONSTRAINT FK_MedicamentoRecetado_Consulta FOREIGN KEY (id_consulta) REFERENCES dbo.ConsultaClinica(id_consulta)
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.ExamenClinico', N'U') IS NULL
 BEGIN
+    -- 1.11 ExamenClinico
     CREATE TABLE dbo.ExamenClinico (
         id_examen     INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_ExamenClinico PRIMARY KEY,
         id_consulta   INT NOT NULL,
@@ -285,13 +372,14 @@ BEGIN
         CONSTRAINT FK_ExamenClinico_Consulta FOREIGN KEY (id_consulta) REFERENCES dbo.ConsultaClinica(id_consulta)
     );
 END;
+
 GO
 
-/* ==============================================================
-   3) PAGOS Y CONFIGURACIÓN
-   ============================================================== */
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Pago', N'U') IS NULL
 BEGIN
+    -- 1.12 Pago
     CREATE TABLE dbo.Pago (
         id_pago            INT IDENTITY(1,1) NOT NULL CONSTRAINT PK_Pago PRIMARY KEY,
         id_paciente        INT NOT NULL,
@@ -309,20 +397,26 @@ BEGIN
         CONSTRAINT CK_Pago_Estado CHECK (estado IN (N'Pendiente',N'Pagado',N'Observado',N'Anulado'))
     );
 END;
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF OBJECT_ID(N'dbo.Configuracion', N'U') IS NULL
 BEGIN
+    -- 1.13 Configuracion
     CREATE TABLE dbo.Configuracion (
         clave          NVARCHAR(60) NOT NULL CONSTRAINT PK_Configuracion PRIMARY KEY,
         valor          NVARCHAR(MAX) NOT NULL,
         actualizado_en DATETIME2(0) NOT NULL CONSTRAINT DF_Configuracion_Fecha DEFAULT (SYSUTCDATETIME())
     );
 END;
+
 GO
 
-/* Protección adicional: si un pago referencia una cita, deben coincidir paciente y cita. */
-CREATE OR ALTER TRIGGER dbo.TR_Pago_ValidarPacienteCita
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+EXEC sys.sp_executesql N'CREATE OR ALTER TRIGGER dbo.TR_Pago_ValidarPacienteCita
 ON dbo.Pago
 AFTER INSERT, UPDATE
 AS
@@ -335,33 +429,31 @@ BEGIN
         WHERE i.id_paciente <> c.id_paciente
     )
     BEGIN
-        THROW 51001, 'El paciente del pago no coincide con el paciente de la cita.', 1;
+        THROW 51001, ''El paciente del pago no coincide con el paciente de la cita.'', 1;
     END;
-END;
+END;';
+
 GO
 
-/* ==============================================================
-   4) ÍNDICES DE BÚSQUEDA Y RELACIONES
-   ============================================================== */
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Paciente') AND name=N'UX_Paciente_Codigo')
     CREATE UNIQUE NONCLUSTERED INDEX UX_Paciente_Codigo ON dbo.Paciente(codigo) WHERE codigo IS NOT NULL;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Cita') AND name=N'IX_Cita_Medico_FechaHora')
     CREATE INDEX IX_Cita_Medico_FechaHora ON dbo.Cita(id_medico, fecha, hora);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Cita') AND name=N'IX_Cita_Paciente_Fecha')
     CREATE INDEX IX_Cita_Paciente_Fecha ON dbo.Cita(id_paciente, fecha DESC);
-/* Evita 2 citas NO canceladas del mismo médico en la misma fecha y hora.
-   Para duración/superposiciones de intervalos validar también con DAO + transacción.
-   Si la BD existente ya tiene duplicados se omite el índice y se avisa. */
+
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Cita') AND name=N'UX_Cita_Medico_HoraActiva')
 BEGIN
     IF NOT EXISTS (
         SELECT 1 FROM dbo.Cita
-        WHERE estado<>N'Cancelada' AND estado IS NOT NULL
+        WHERE estado<>'Cancelada' AND estado IS NOT NULL
         GROUP BY id_medico, fecha, hora HAVING COUNT(*)>1
     )
         CREATE UNIQUE INDEX UX_Cita_Medico_HoraActiva
         ON dbo.Cita(id_medico,fecha,hora)
-        WHERE estado<>N'Cancelada' AND estado IS NOT NULL;
+        WHERE estado<>'Cancelada' AND estado IS NOT NULL;
     ELSE PRINT N'ADVERTENCIA: existen citas activas duplicadas. Corrígelas antes de crear el índice único.';
 END;
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.HorarioMedico') AND name=N'IX_HorarioMedico_Medico_Dia')
@@ -372,11 +464,11 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Pago') 
     CREATE INDEX IX_Pago_Fecha_Estado ON dbo.Pago(fecha DESC, estado);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id=OBJECT_ID(N'dbo.Pago') AND name=N'IX_Pago_Paciente')
     CREATE INDEX IX_Pago_Paciente ON dbo.Pago(id_paciente);
+
 GO
 
-/* ==============================================================
-   5) CATÁLOGOS Y AJUSTES INICIALES (SIN DUPLICAR NI SOBREESCRIBIR)
-   ============================================================== */
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 INSERT INTO dbo.Especialidad (nombre, descripcion)
 SELECT src.nombre, src.descripcion
 FROM (VALUES
@@ -390,8 +482,11 @@ FROM (VALUES
  (N'Ortopedia',N'Atención ortopédica')
 ) AS src(nombre, descripcion)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Especialidad e WHERE e.nombre = src.nombre);
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 INSERT INTO dbo.Configuracion (clave, valor)
 SELECT src.clave, src.valor
 FROM (VALUES
@@ -405,34 +500,37 @@ FROM (VALUES
  (N'confirmaciones',N'true'), (N'compacto',N'true')
 ) AS src(clave, valor)
 WHERE NOT EXISTS (SELECT 1 FROM dbo.Configuracion c WHERE c.clave = src.clave);
+
 GO
 
-/* ==============================================================
-   6) VISTAS PARA LA APLICACIÓN JAVA Y LOS REPORTES
-   ============================================================== */
-CREATE OR ALTER VIEW dbo.vw_Pacientes
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_Pacientes
 AS
 SELECT
     p.id AS id_paciente,
-    COALESCE(p.codigo, CONCAT('P-', CONVERT(VARCHAR(16),p.id))) AS codigo_paciente,
+    COALESCE(p.codigo, CONCAT(''P-'', CONVERT(VARCHAR(16),p.id))) AS codigo_paciente,
     per.nombres, per.apellidos,
-    CONCAT(per.nombres, N' ', per.apellidos) AS nombre_completo,
+    CONCAT(per.nombres, N'' '', per.apellidos) AS nombre_completo,
     per.dni, per.telefono, per.correo, per.sexo,
     per.fecha_nacimiento, p.edad, p.seguro, p.estado, p.ultima_visita
 FROM dbo.Paciente p
-JOIN dbo.Persona per ON per.id = p.id;
+JOIN dbo.Persona per ON per.id = p.id;';
+
 GO
 
-CREATE OR ALTER VIEW dbo.vw_CitasDetalladas
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_CitasDetalladas
 AS
 SELECT
     c.idCita AS id_cita,
     c.id_paciente,
-    COALESCE(pac.codigo,CONCAT('P-',CONVERT(VARCHAR(16),pac.id))) AS codigo_paciente,
-    CONCAT(pp.nombres,N' ',pp.apellidos) AS paciente,
+    COALESCE(pac.codigo,CONCAT(''P-'',CONVERT(VARCHAR(16),pac.id))) AS codigo_paciente,
+    CONCAT(pp.nombres,N'' '',pp.apellidos) AS paciente,
     c.id_medico,
     med.cmp,
-    CONCAT(pm.nombres,N' ',pm.apellidos) AS medico,
+    CONCAT(pm.nombres,N'' '',pm.apellidos) AS medico,
     COALESCE(eC.nombre, eM.nombre) AS especialidad,
     c.fecha,c.hora,c.duracion_minutos,c.motivo,c.estado
 FROM dbo.Cita c
@@ -441,30 +539,158 @@ JOIN dbo.Persona pp ON pp.id=pac.id
 JOIN dbo.Medico med ON med.id=c.id_medico
 JOIN dbo.Persona pm ON pm.id=med.id
 LEFT JOIN dbo.Especialidad eC ON eC.id=c.id_especialidad
-LEFT JOIN dbo.Especialidad eM ON eM.id=med.id_especialidad;
+LEFT JOIN dbo.Especialidad eM ON eM.id=med.id_especialidad;';
+
 GO
 
-CREATE OR ALTER VIEW dbo.vw_IngresosMensuales
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_IngresosMensuales
 AS
 SELECT YEAR(fecha) AS anio, MONTH(fecha) AS mes,
        COUNT(*) AS pagos_realizados,
        SUM(monto) AS ingresos
 FROM dbo.Pago
-WHERE estado=N'Pagado'
-GROUP BY YEAR(fecha),MONTH(fecha);
+WHERE estado=N''Pagado''
+GROUP BY YEAR(fecha),MONTH(fecha);';
+
 GO
 
-CREATE OR ALTER VIEW dbo.vw_Dashboard
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+EXEC sys.sp_executesql N'CREATE OR ALTER VIEW dbo.vw_Dashboard
 AS
 SELECT
  (SELECT COUNT(*) FROM dbo.Paciente) AS pacientes_registrados,
- (SELECT COUNT(*) FROM dbo.Cita WHERE fecha=CONVERT(DATE,GETDATE()) AND estado<>N'Cancelada') AS citas_hoy,
- (SELECT COUNT(*) FROM dbo.Medico WHERE estado=N'Activo') AS medicos_activos,
+ (SELECT COUNT(*) FROM dbo.Cita WHERE fecha=CONVERT(DATE,GETDATE()) AND estado<>N''Cancelada'') AS citas_hoy,
+ (SELECT COUNT(*) FROM dbo.Medico WHERE estado=N''Activo'') AS medicos_activos,
  (SELECT COALESCE(SUM(monto),0) FROM dbo.Pago
-    WHERE estado=N'Pagado'
+    WHERE estado=N''Pagado''
       AND fecha>=DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1)
-      AND fecha<DATEADD(MONTH,1,DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1))) AS ingresos_mes;
+      AND fecha<DATEADD(MONTH,1,DATEFROMPARTS(YEAR(GETDATE()),MONTH(GETDATE()),1))) AS ingresos_mes;';
+
 GO
 
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
 PRINT N'Esquema de Clínica MedicaApp instalado/ampliado sin borrar las tablas originales.';
+
 GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+USE bd_clinica;
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+IF COL_LENGTH('dbo.Especialidad','activo') IS NULL
+BEGIN
+    ALTER TABLE dbo.Especialidad ADD activo BIT NOT NULL
+        CONSTRAINT DF_Especialidad_Activo_MedicaApp DEFAULT (1) WITH VALUES;
+END;
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+SELECT id,nombre,descripcion,activo FROM dbo.Especialidad ORDER BY nombre;
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Persona (nombres, apellidos, dni, correo, sexo, fecha_nacimiento)
+SELECT s.nombres, s.apellidos, s.dni, s.correo, s.sexo, CONVERT(DATE, s.fecha_nacimiento, 112)
+FROM (VALUES
+ (N'Mariana', N'Torres Silva',    '99992601', 'mariana.torres@example.com', 'F', '19990519'),
+ (N'Carlos',  N'Mendoza Peña',    '99992602', 'carlos.mendoza@example.com', 'M', '19750803'),
+ (N'Sofía',   N'Rojas Castillo',  '99992603', 'sofia.rojas@example.com',    'F', '20180211'),
+ (N'Luis',    N'Huamán Rivera',   '99992604', 'luis.huaman@example.com',   'M', '19901106'),
+ (N'Elena',   N'Quispe Vargas',   '99992605', 'elena.quispe@example.com',  'F', '19650727'),
+ (N'Adriana', N'Monteverde Salas','99992611', 'adriana.monteverde@example.com', 'F', '19840523'),
+ (N'Raúl',    N'Alarcón Ponce',   '99992612', 'raul.alarcon@example.com',  'M', '19790416'),
+ (N'Natalia', N'Paredes Flores',  '99992613', 'natalia.paredes@example.com','F','19880604')
+) AS s(nombres, apellidos, dni, correo, sexo, fecha_nacimiento)
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Persona p WHERE p.dni = s.dni);
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Paciente (id, seguro, codigo, edad, estado, fecha_registro)
+SELECT p.id, s.seguro, s.codigo, s.edad, N'Activo', CONVERT(DATETIME2(0), s.fecha_registro, 126)
+FROM (VALUES
+ ('99992601', N'Particular', 'P-DIC26-01', 27, '2026-12-01T08:20:00'),
+ ('99992602', N'EsSalud',    'P-DIC26-02', 51, '2026-12-02T10:35:00'),
+ ('99992603', N'Particular', 'P-DIC26-03',  8, '2026-12-03T09:10:00'),
+ ('99992604', N'EPS',        'P-DIC26-04', 36, '2026-12-04T15:15:00'),
+ ('99992605', N'EsSalud',    'P-DIC26-05', 61, '2026-12-05T11:40:00')
+) AS s(dni, seguro, codigo, edad, fecha_registro)
+JOIN dbo.Persona p ON p.dni = s.dni
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Paciente pac WHERE pac.id = p.id);
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Medico (id, cmp, horario, id_especialidad, turno, estado)
+SELECT p.id, s.cmp, N'Lun-Vie 08:00-18:00', e.id, N'Completo', N'Activo'
+FROM (VALUES
+ ('99992611', '99992611', N'Medicina general'),
+ ('99992612', '99992612', N'Cardiología'),
+ ('99992613', '99992613', N'Pediatría')
+) AS s(dni, cmp, especialidad)
+JOIN dbo.Persona p ON p.dni = s.dni
+JOIN dbo.Especialidad e ON e.nombre = s.especialidad
+WHERE NOT EXISTS (SELECT 1 FROM dbo.Medico m WHERE m.id = p.id);
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+INSERT INTO dbo.Cita (id_paciente, id_medico, fecha, hora, motivo, estado, id_especialidad, duracion_minutos)
+SELECT pac.id, med.id, CONVERT(DATE, s.fecha, 112), CONVERT(TIME(0), s.hora),
+       s.motivo, s.estado, med.id_especialidad, 30
+FROM (VALUES
+ ('99992601', '99992611', '20261209', '08:30', N'Chequeo preventivo de fin de año',             N'Confirmada'),
+ ('99992602', '99992612', '20261211', '10:15', N'Control cardiológico y revisión de resultados', N'Confirmada'),
+ ('99992603', '99992613', '20261214', '09:00', N'Control de crecimiento y desarrollo',          N'Pendiente'),
+ ('99992604', '99992611', '20261216', '14:30', N'Evaluación de molestias lumbares',            N'Confirmada'),
+ ('99992605', '99992612', '20261218', '11:45', N'Seguimiento de presión arterial',             N'Pendiente'),
+ ('99992603', '99992613', '20261222', '16:00', N'Revisión del esquema de vacunación',          N'Pendiente'),
+ ('99992601', '99992611', '20261229', '15:15', N'Consulta por molestias respiratorias leves', N'Pendiente')
+) AS s(dni_paciente, dni_medico, fecha, hora, motivo, estado)
+JOIN dbo.Persona pp ON pp.dni = s.dni_paciente
+JOIN dbo.Paciente pac ON pac.id = pp.id
+JOIN dbo.Persona pm ON pm.dni = s.dni_medico
+JOIN dbo.Medico med ON med.id = pm.id
+WHERE NOT EXISTS (
+    SELECT 1 FROM dbo.Cita c
+    WHERE c.id_paciente = pac.id AND c.id_medico = med.id
+      AND c.fecha = CONVERT(DATE, s.fecha, 112)
+      AND c.hora = CONVERT(TIME(0), s.hora)
+)
+AND NOT EXISTS (
+    SELECT 1 FROM dbo.Cita c
+    WHERE c.id_medico = med.id
+      AND c.fecha = CONVERT(DATE, s.fecha, 112)
+      AND c.hora = CONVERT(TIME(0), s.hora)
+      AND c.estado <> N'Cancelada'
+);
+
+GO
+
+IF DB_NAME() <> N'bd_clinica'
+    THROW 51003, 'Proteccion: contexto incorrecto; no se modificaran tablas fuera de bd_clinica.', 1;
+SELECT c.fecha, c.hora, p.nombres + N' ' + p.apellidos AS paciente,
+       e.nombre AS especialidad, c.motivo, c.estado
+FROM dbo.Cita c
+JOIN dbo.Persona p ON p.id = c.id_paciente
+LEFT JOIN dbo.Especialidad e ON e.id = c.id_especialidad
+WHERE c.fecha BETWEEN '20261201' AND '20261231'
+ORDER BY c.fecha, c.hora;
+
+GO
+

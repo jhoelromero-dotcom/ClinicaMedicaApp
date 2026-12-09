@@ -32,7 +32,6 @@ public final class ConfiguracionDAO {
     public void respaldoLocal(Path target) throws IOException {
         // En modo SQL se exporta únicamente la última copia local de sesión.
         if (!Files.exists(store.path())) {
-            // Genera el primer archivo de respaldo, como lo hacía la pantalla original.
             try { store.save(); }
             catch (RuntimeException ex) { throw new IOException("No se pudo preparar el respaldo local: " + ex.getMessage(), ex); }
         }

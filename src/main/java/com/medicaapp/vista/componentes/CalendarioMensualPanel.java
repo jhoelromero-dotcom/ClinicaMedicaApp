@@ -7,7 +7,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Calendario del Dashboard: señala días con citas y permite abrir la agenda de esa fecha. */
 public final class CalendarioMensualPanel extends JPanel {
     private static final Color NAVY = ClinicUI.NAVY;
     private static final Color GREEN = ClinicUI.GREEN;

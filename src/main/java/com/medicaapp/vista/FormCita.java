@@ -5,16 +5,14 @@ import com.medicaapp.dto.DatosFormularios.DatosCita;
 import com.medicaapp.modelo.*;
 import com.medicaapp.dao.EspecialidadDAO;
 import com.medicaapp.vista.componentes.ClinicUI;
+import com.medicaapp.vista.componentes.SimpleDocListener;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import javax.swing.event.DocumentEvent;
-import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.time.*;
 import java.time.format.*;
 import java.util.*;
 
-/** Formulario de cita: turnos y horas libres en tiempo real, sin consultas SQL nuevas. */
 public final class FormCita extends JPanel {
     private final JComboBox<String> paciente, medico, especialidad, hora, estado;
     private final JTextField fecha;
@@ -79,11 +77,7 @@ public final class FormCita extends JPanel {
             actualizarHoras();
         });
         paciente.addActionListener(e -> actualizarHoras());
-        fecha.getDocument().addDocumentListener(new DocumentListener() {
-            public void insertUpdate(DocumentEvent e) { actualizarHoras(); }
-            public void removeUpdate(DocumentEvent e) { actualizarHoras(); }
-            public void changedUpdate(DocumentEvent e) { actualizarHoras(); }
-        });
+        fecha.getDocument().addDocumentListener(new SimpleDocListener(this::actualizarHoras));
         if(original!=null) {
             paciente.setSelectedItem(original.getPaciente());
             medico.setSelectedItem(original.getMedico());
@@ -124,9 +118,6 @@ public final class FormCita extends JPanel {
 
     private record OpcionInicial(LocalDate fecha, LocalTime hora, String medico, String paciente) { }
 
-    /** Prioriza los horarios restantes de HOY, incluidos los turnos de tarde.
-     *  Solo después busca fechas siguientes, respetando turno y conflictos.
-     */
     private OpcionInicial buscarPrimeraDisponibilidad() {
         LocalDate hoy=LocalDate.now();
         for(int offset=0;offset<15;offset++) {

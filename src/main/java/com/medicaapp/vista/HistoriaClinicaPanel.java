@@ -21,12 +21,6 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.function.Supplier;
 
-/**
- * Historia clínica: resumen fijo, y pestañas de detalle con scroll independiente.
- * El contenido completo se lee sin recortes en las vistas de detalle; los datos
- * del paciente, la barra de navegación y los indicadores permanecen visibles.
- * Validación y persistencia continúan en HistoriaClinicaControlador / DAO.
- */
 public class HistoriaClinicaPanel extends JPanel {
     private static final Color NAVY = ClinicUI.NAVY;
     private static final Color MUTED = ClinicUI.MUTED;
@@ -195,7 +189,6 @@ public class HistoriaClinicaPanel extends JPanel {
         mostrarContenido();
     }
 
-    /** Navegación directa desde Citas hasta el paciente seleccionado. */
     public void seleccionarPacientePorNombre(String nombre) {
         List<Paciente> all = proveedores.get();
         for (int i = 0; i < all.size(); i++) {

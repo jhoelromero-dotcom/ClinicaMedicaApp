@@ -10,7 +10,6 @@ import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-/** Consultas preparadas y binding JDBC reutilizables, sin lógica del negocio. */
 final class JdbcStatements {
     private JdbcStatements() { }
 

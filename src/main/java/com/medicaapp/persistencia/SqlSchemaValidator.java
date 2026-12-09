@@ -3,10 +3,6 @@ package com.medicaapp.persistencia;
 import java.sql.*;
 import java.util.*;
 
-/**
- * Diagnóstico NO destructivo del contrato entre JDBC y el esquema SQL Server.
- * Inspecciona columnas, vistas y claves foráneas usando el catálogo de SQL Server.
- */
 public final class SqlSchemaValidator {
     private SqlSchemaValidator() {}
 
@@ -36,7 +32,6 @@ public final class SqlSchemaValidator {
         }
     }
 
-    /** Previene iniciar la app en modo SQL con un esquema incompatible. */
     public static void verificarColumnasCriticas(Connection cn) throws SQLException {
         for (Map.Entry<String,List<String>> entry : COLUMNAS.entrySet()) {
             String table="dbo."+entry.getKey();

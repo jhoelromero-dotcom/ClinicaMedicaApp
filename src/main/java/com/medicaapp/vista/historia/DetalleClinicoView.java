@@ -8,7 +8,6 @@ import java.awt.*;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Vista con secciones expandibles y scroll propio, ajena a JDBC y al controlador. */
 public final class DetalleClinicoView extends ClinicUI.Card {
     private static final Color AZUL_CLARO = new Color(231,243,255);
     private static final Color VERDE_CLARO = new Color(227,250,239);

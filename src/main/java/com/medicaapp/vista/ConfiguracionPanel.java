@@ -14,7 +14,6 @@ import java.nio.file.*;
 import java.time.LocalTime;
 import java.util.*;
 
-/** VISTA: edición de preferencias; validación y persistencia en Controlador y DAO. */
 public class ConfiguracionPanel extends JPanel {
     private final ConfiguracionControlador controlador = new ConfiguracionControlador();
     private final Map<String,JTextField> fields=new HashMap<>();
@@ -39,7 +38,6 @@ public class ConfiguracionPanel extends JPanel {
         defaults.addActionListener(e->restablecer());backup.addActionListener(e->backup());save.addActionListener(e->guardar());
         actions.add(defaults);actions.add(backup);actions.add(save);p.add(actions,BorderLayout.EAST);return p;
     }
-    /** Cuatro tarjetas pequeñas (2x2) y una tarjeta de especialidades que ocupa las dos filas. */
     private JPanel body(){
         JPanel split=new JPanel(new GridBagLayout());split.setOpaque(false);
         GridBagConstraints g=new GridBagConstraints();
@@ -134,7 +132,6 @@ public class ConfiguracionPanel extends JPanel {
         compacto.setSelected(Boolean.parseBoolean(values.getOrDefault("compacto", "true")));
         if (state!=null) {
             String status=controlador.estadoAlmacenamiento();
-            // La ruta completa permanece disponible como tooltip, sin invadir la tarjeta compacta.
             state.setToolTipText(status);
             state.setText(status.startsWith("SQL Server")
                     ? "SQL Server: " + com.medicaapp.conexion.ConexionBD.databaseName()

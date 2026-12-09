@@ -6,7 +6,6 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-/** Únicamente presentación y lectura de campos de la historia: sin SQL ni reglas de negocio. */
 public final class FormHistoriaClinica extends JPanel {
     private final JTextArea motivo=area(), diagnostico=area(), tratamiento=area(), observaciones=area(), medicamentos=area(), examenes=area();
     private final JTextField presion=ClinicUI.input(""), temperatura=ClinicUI.input(""), pulso=ClinicUI.input("");

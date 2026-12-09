@@ -4,7 +4,6 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.*;
 
-/** Gráfico de actividad dibujado con Java2D y alimentado por valores del Dashboard. */
 public final class GraficoActividadPanel extends JPanel {
         private final int[] values;
         private final String[] days;

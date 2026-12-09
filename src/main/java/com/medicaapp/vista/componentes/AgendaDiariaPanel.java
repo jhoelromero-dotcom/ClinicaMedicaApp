@@ -18,9 +18,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Agenda de un día: varios pacientes pueden atenderse simultáneamente con distintos médicos.
- * Solo presenta y filtra citas; el controlador valida todas las reservas.
- */
 public final class AgendaDiariaPanel extends JPanel {
     private static final Color NAVY = ClinicUI.NAVY;
     private static final Color BLUE = ClinicUI.BLUE;

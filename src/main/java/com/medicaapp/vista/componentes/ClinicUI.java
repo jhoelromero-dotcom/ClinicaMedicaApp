@@ -6,7 +6,6 @@ import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.awt.geom.*;
 
-/** Componentes visuales compartidos por los módulos, sin dependencias externas. */
 public final class ClinicUI {
     public static final Color NAVY = new Color(22,34,63);
     public static final Color MUTED = new Color(108,120,142);
@@ -30,7 +29,6 @@ public final class ClinicUI {
         if (icon != null) b.setIcon(new MedicalIcon(icon, primary ? Color.WHITE : GREEN, 16));
         return b;
     }
-    /** Etiquetas de sección con iconografía vectorial, sin depender de emojis del sistema. */
     public static JLabel iconTitle(String title, String icon, int size, Color color) {
         JLabel label = text(title,size,true,color);
         label.setIcon(new MedicalIcon(icon,GREEN,Math.max(19,size+2)));
@@ -54,7 +52,6 @@ public final class ClinicUI {
         if(n.equals("confirmar") || n.contains("marcar pagado")) return "check";
         if(n.equals("cancelar")) return "cross";
         if(n.equals("ver")) return "eye";
-        // Los botones de acciones cortas en tablas se mantienen compactos.
         return null;
     }
     public static JPanel stack(int gap, Component... items) {

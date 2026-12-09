@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.Map;
 import java.util.Objects;
 
-/** Coordinación: suministra datos listos para el dashboard sin depender de Swing. */
 public final class DashboardControlador {
     private final DashboardDAO dao;
     public DashboardControlador() { this(new DashboardDAO()); }
